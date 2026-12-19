@@ -81,16 +81,18 @@
 
 ```
 .
-├── app/      Flutter アプリ
-└── server/   Go の API サーバー
+├── app/              Flutter アプリ
+├── server/           Go の API サーバー
+├── .claude/skills/   このリポジトリ用の Claude Code の skill
+├── .github/          CI
+└── PROGRESS.md       ロードマップ
 ```
 
 ## 開発環境
 
 必要なもの:
 
-- Go 1.26 以上(古い Go でも toolchain が自動で取得される)
-- Flutter 3.47 以上([mise](https://mise.jdx.dev/) を使う場合は `mise install` で揃う)
+- Go、golangci-lint、Flutter(バージョンは `mise.toml` で決めている。[mise](https://mise.jdx.dev/) があれば `mise install` で揃う)
 - Xcode と CocoaPods(iOS ビルド用)
 
 ### サーバー
@@ -99,6 +101,7 @@
 cd server
 make run     # http://localhost:8080 で起動
 make test    # テスト
+make check   # 整形・vet・lint・テスト
 make build   # Lambda 用の bootstrap を dist/ に出力
 ```
 
@@ -110,17 +113,15 @@ flutter pub get
 flutter run
 ```
 
+### まとめて確認
+
+```sh
+make check   # サーバーとアプリの確認をまとめて(CI と同じ)
+```
+
 ## ロードマップ
 
-- [ ] `/spawn`: サンプリングと Street View metadata による検証
-- [ ] `/graph`: Overpass からの取得と歩行グラフへの変換
-- [ ] `/region`: Natural Earth による国・地域の判定
-- [ ] アプリ: 歩数の取得と距離への換算
-- [ ] アプリ: グラフ上の歩行と踏破の保存
-- [ ] アプリ: 地図と fog of war の描画
-- [ ] アプリ: Street View への遷移
-- [ ] アプリ: 国・地域の実績
-- [ ] AWS へのデプロイ
+進み具合と細かい作業項目は [PROGRESS.md](PROGRESS.md) で管理している。
 
 ## データの出典
 

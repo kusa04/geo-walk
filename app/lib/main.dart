@@ -23,8 +23,6 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('geo-walk')),
-    );
+    return const Scaffold(body: Center(child: Text('geo-walk')));
   }
 }
