@@ -1,0 +1,69 @@
+# サーバー(Go)とアプリ(Flutter)の確認。手元の `make check` と同じ内容を回す。
+# ジョブ名(server / app)は create-pr skill がマージの判断に使う。変えたら
+# .claude/skills/create-pr/SKILL.md も直す。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      # ツールのバージョンは mise.toml に従う。このジョブでは Flutter を入れない
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: go golangci-lint
+
+      - name: 整形
+        run: make fmt-check
+      # 前のステップが落ちても回す(何が駄目かを 1 回の実行で全部知りたい)
+      - name: vet
+        if: ${{ !cancelled() }}
+        run: make vet
+      - name: lint
+        if: ${{ !cancelled() }}
+        run: make lint
+      - name: テスト
+        if: ${{ !cancelled() }}
+        run: make test
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: flutter
+
+      - name: 依存の取得
+        run: flutter pub get
+      - name: 整形
+        if: ${{ !cancelled() }}
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: analyze
+        if: ${{ !cancelled() }}
+        run: flutter analyze
+      - name: テスト
+        if: ${{ !cancelled() }}
+        run: flutter test
