@@ -1,6 +1,6 @@
 # サーバー(Go)とアプリ(Flutter)の確認。手元の `make check` と同じ内容を回す。
-# ジョブ名(server / app)は create-pr skill がマージの判断に使う。変えたら
-# .claude/skills/create-pr/SKILL.md も直す。
+# ジョブ名(server / app)は、手元の create-pr skill がマージの判断に使う。変えたら
+# 手元の .claude/skills/create-pr/SKILL.md も直す(.claude/ はリポジトリに入れていない)。
 name: CI
 
 on:

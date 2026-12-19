@@ -7,3 +7,6 @@
 .DS_Store
 .idea/
 .vscode/
+
+# Claude Code の設定と skill(手元でだけ使う)
+.claude/
