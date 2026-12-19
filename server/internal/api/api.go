@@ -10,8 +10,9 @@ import (
 func NewHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealthz)
-	mux.HandleFunc("POST /spawn", notImplemented)
-	mux.HandleFunc("GET /graph", notImplemented)
+	mux.HandleFunc("POST /journey", notImplemented)
+	mux.HandleFunc("POST /pois", notImplemented)
+	mux.HandleFunc("GET /streetview", notImplemented)
 	mux.HandleFunc("GET /region", notImplemented)
 	return mux
 }
