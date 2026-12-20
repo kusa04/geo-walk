@@ -22,7 +22,7 @@
 - [x] サーバーの雛形のエンドポイントを新しい設計に合わせる(`POST /journey` を外し、`POST /spawn` と `POST /legs` を置く)
 - [x] HealthKit の capability を足し、署名チームを渡せるようにする(チーム ID はリポジトリに入れず、`.env` の `FLUTTER_XCODE_DEVELOPMENT_TEAM` で渡す)
 - [ ] Google Cloud プロジェクトを作り、Street View Static API のキーを発行する(API の制限を付け、有料 SKU のクォータに上限を置く)
-- [ ] ライセンスを決める
+- [x] ライセンスを決める(付けない。リポジトリは CI を無料で回すために public のままにするが、ソースを使ってよいという許可は出さない)
 
 ## 1. API の形を決める
 
