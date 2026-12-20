@@ -1,4 +1,4 @@
-// Package api は geo-walk サーバーの HTTP ルーティングを定義する。
+// Package api は spawnwalk サーバーの HTTP ルーティングを定義する。
 package api
 
 import (

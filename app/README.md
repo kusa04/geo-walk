@@ -1,3 +1,3 @@
-# geo-walk app
+# spawnwalk app
 
-geo-walk の Flutter クライアント。全体の説明はリポジトリ直下の [README](../README.md) を参照。
+spawnwalk の Flutter クライアント。全体の説明はリポジトリ直下の [README](../README.md) を参照。

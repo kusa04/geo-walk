@@ -1,4 +1,4 @@
-module github.com/kusa04/geo-walk/server
+module github.com/kusa04/spawn-walk/server
 
 go 1.26
 

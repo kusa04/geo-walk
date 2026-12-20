@@ -1,4 +1,4 @@
-// Command api は geo-walk の API サーバー。
+// Command api は spawnwalk の API サーバー。
 //
 // Lambda 上では Function URL 経由のリクエストを処理し、
 // それ以外の環境では通常の HTTP サーバーとして起動する。
@@ -11,7 +11,7 @@ import (
 
 	"github.com/aws/aws-lambda-go/lambdaurl"
 
-	"github.com/kusa04/geo-walk/server/internal/api"
+	"github.com/kusa04/spawn-walk/server/internal/api"
 )
 
 func main() {
