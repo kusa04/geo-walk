@@ -118,6 +118,10 @@ body.shot *{animation:none!important;transition:none!important}
 #demo button{height:44px;border-radius:22px;background:#111114;color:#fff;font-size:13px;font-weight:600}
 #demo button.ghost{background:rgba(120,120,128,0.16);color:#111114}
 body.shot #demo{display:none}
+/* 通しで見るとき(?flow=1)、spawn.html を画面の上に重ねる。着地したら 240ms で消す */
+#spawn{position:absolute;inset:0;width:390px;height:844px;border:0;z-index:9;transition:opacity 240ms ease-out}
+#spawn.out{opacity:0;pointer-events:none}
+body.spawning #demo button:not([data-act=flow]){opacity:0.4;pointer-events:none}
 </style>
 </head>
 <body>
@@ -126,6 +130,7 @@ body.shot #demo{display:none}
   <h1>spawnwalk モック</h1>
   <p>1 本の長い道を、宿場から宿場へ歩きつなぐ版。数字と地形は作り物。</p>
   <p>歩数はアプリの外で貯まる想定なので、画面に walk ボタンはない。下のボタンは、歩いたことにするための操作で、アプリの画面の一部ではない。</p>
+  <button data-act="flow">スポーンから通しで見る</button>
   <button data-act="walkDay">1 日ぶん歩く(+2.1 km)</button>
   <button data-act="walkToStation">次の宿場まで歩く</button>
   <button class="ghost" data-act="showGain">開いたときの札を出す</button>
@@ -160,7 +165,20 @@ const CANDIDATES = [
   { name: 'ラッケスタ教会', town: 'ラッケスタ', country: 'ノルウェー', km: 24, dir: '北東', ll: [11.34, 59.43], via: [[11.2, 59.36]] },
   { name: '旧市街', town: 'フレドリクスタ', country: 'ノルウェー', km: 15, dir: '南西', ll: [10.93, 59.22], via: [[11.02, 59.25]] }
 ];
-// 今日通った沿道の場所。at は今の leg の始点からの km。
+// 最初の宿場(ボーヒュース城塞)に着いたときに出す候補。1 つ目は、もとの道の 2 つ目の宿場。
+const FIRST_CANDIDATES = [
+  { ...PASSED[1], dir: '北西' },
+  { name: 'ストレム閘門', town: 'リッラ・エデット', country: 'スウェーデン', km: 34, dir: '北', ll: [12.12, 58.13], via: [[12.03, 57.95], [12.08, 58.05]] },
+  { name: 'ハーランダ教会', town: 'スケップランダ', country: 'スウェーデン', km: 22, dir: '北東', ll: [12.20, 57.99], via: [[12.08, 57.91]] }
+];
+// 沿道の場所。at は leg の始点からの km。POIS はサルプ滝への leg、FIRST_POIS は最初の leg(スポーンした日に通る分)。
+const FIRST_POIS = [
+  { at: 0.4, type: 'cafe', name: 'カフェ・ハーガ', side: -1 },
+  { at: 0.9, type: 'park', name: 'クングス公園', side: 1 },
+  { at: 1.3, type: 'border', name: 'ヒーシンゲンに入る', side: 0 },
+  { at: 1.7, type: 'church', name: 'バッカ教会', side: 1 },
+  { at: 2.0, type: 'shop', name: 'ブレッケの食料品店', side: -1 }
+];
 const POIS = [
   { at: 12.1, type: 'cafe', name: 'カフェ・ブリッゲン', side: -1 },
   { at: 12.9, type: 'church', name: 'スキェベルグ教会', side: 1 },
@@ -168,6 +186,10 @@ const POIS = [
   { at: 13.5, type: 'park', name: 'ソルバッケン公園', side: 1 },
   { at: 14.0, type: 'shop', name: 'イーセの食料品店', side: -1 }
 ];
+// leg に、沿道の場所(pois)と、着いたときの候補(next。back は来た道の方角で、候補に入れない)を持たせる。
+CURRENT.pois = POIS; CURRENT.next = { list: CANDIDATES, back: '南東' };
+PASSED[0].pois = FIRST_POIS; PASSED[0].next = { list: FIRST_CANDIDATES, back: '南' };
+const pois = () => S.cur.pois || [];
 const KIND = {
   cafe: { label: 'カフェ', icon: 'M5 9 H16 V15 A4 4 0 0 1 12 19 H9 A4 4 0 0 1 5 15 Z M16 10.5 H18 A2 2 0 0 1 18 14.5 H16 M8 3 V6 M12 3 V6' },
   park: { label: '公園', icon: 'M12 21 V14 M12 14 C7 14 5 11 7 8 C6 4 10 2 12 4 C14 2 18 4 17 8 C19 11 17 14 12 14 Z' },
@@ -244,9 +266,14 @@ function streetSlice(m0, m1) { const out = [streetAt(m0)]; let acc = 0; for (let
 /* ---------- 状態 ---------- */
 function initial() {
   return { screen: 'map', zoom: 'street', street: false, sheet: null, sel: -1, gain: false, arrive: false,
-    passed: PASSED.slice(), cur: CURRENT, prog: 14.2, today: 2.4, day: 112, towns: 23, canArrive: true };
+    passed: PASSED.slice(), cur: CURRENT, prog: 14.2, today: 2.4, day: 112, towns: 23, regions: 2, week: WEEK, canArrive: true };
 }
-let S = initial();
+// スポーンした直後。1 日目、まだ歩いていない。スポーン地点の札(gain が 'spawn')が出ている。spawn.html の着地後の画面と同じ状態。
+function fresh() {
+  return { ...initial(), gain: 'spawn', passed: [], cur: PASSED[0], prog: 0, today: 0, day: 1, towns: 1, regions: 1, week: WEEK.map((w) => [w[0], 0]) };
+}
+let START = initial; // 「最初に戻す」で戻る状態。通しで見るとき(?flow=1)は fresh
+let S = START();
 function derived() {
   const stations = [SPAWN]; let cum = 0;
   S.passed.forEach((p) => { cum += p.km; stations.push({ ...p, cum }); });
@@ -278,13 +305,16 @@ function streetMap(D) {
   // 川は leg の 13.6 km 地点の少し先を横切る。
   const rv = streetAt(13600), river = line([[rv[0] - 3000, rv[1] + 1100], [rv[0] + 3000, rv[1] - 1100]].map(T));
   const rest = line(streetSlice(m, m + 2200).map(T)), done = line(streetSlice(Math.max(0, m - 2200), m).map(T));
-  const startMark = m < 1500 ? (() => { const p = T(streetAt(0)); return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#FFFFFF" style="stroke:var(--start)" stroke-width="3"></circle>'; })() : '';
+  // leg の始点の輪。最初の leg では、そこがスポーン地点なので、挿した旗も立てる(形は spawn.html の着地の旗と同じ)。
+  const startMark = m < 1500 ? (() => { const p = T(streetAt(0)), fx = (p[0] + 1).toFixed(1), fy = (p[1] - 63).toFixed(1);
+    return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6" fill="#FFFFFF" style="stroke:var(--start)" stroke-width="3"></circle>' +
+      (S.passed.length ? '' : '<rect x="' + (p[0] - 1).toFixed(1) + '" y="' + fy + '" width="2" height="54" rx="1" style="fill:var(--ink)"></rect><svg x="' + fx + '" y="' + fy + '" width="42" height="28" viewBox="0 0 30 20" preserveAspectRatio="none">' + FLAGS[SPAWN.country] + '</svg><rect x="' + fx + '" y="' + fy + '" width="42" height="28" fill="none" stroke="rgba(27,25,22,0.45)"></rect>'); })() : '';
   const goalM = S.cur.km * 1000, gp = T(streetAt(goalM));
   const pin = Math.abs(goalM - m) < 1400 ? pinMark(gp) : '';
   const todayStart = S.prog - S.today;
-  const marks = POIS.filter((p) => S.cur === CURRENT && p.type !== 'border' && p.at <= S.prog + 1e-6 && p.at >= todayStart - 1e-6).map((p) => {
+  const marks = pois().filter((p) => p.type !== 'border' && p.at <= S.prog + 1e-6 && p.at >= todayStart - 1e-6).map((p) => {
     const a = T(streetAt(p.at * 1000)), b = T(streetAt(p.at * 1000 + 30)), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
-    const x = a[0] - dy / n * 22 * p.side, y = a[1] + dx / n * 22 * p.side; SPOT[POIS.indexOf(p)] = [x, y];
+    const x = a[0] - dy / n * 22 * p.side, y = a[1] + dx / n * 22 * p.side; SPOT[pois().indexOf(p)] = [x, y];
     return poiMark(x, y, p);
   }).join('');
   // ゴールが画面の外にあるとき、方角と残りを端に出す。
@@ -300,8 +330,8 @@ function streetMap(D) {
 const meMark = (p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="18" style="fill:var(--halo)"></circle><circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" stroke="#FFFFFF" stroke-width="3" style="fill:var(--accent)"></circle>';
 const pinMark = (p) => '<g transform="translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')"><circle r="15" stroke="#FFFFFF" stroke-width="3" style="fill:var(--pin)"></circle><path d="M-4 7 V-7 L6 -3.5 L-4 0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path></g>';
 function poiMark(x, y, p) {
-  const on = String(S.sel) === String(POIS.indexOf(p)); // 一覧の行から選ぶと文字列、印から選ぶと数になるので、文字列で比べる
-  return '<button data-act="pickPoi" data-i="' + POIS.indexOf(p) + '" aria-label="' + p.name + '" class="abs row" style="left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;padding:0;background:transparent;justify-content:center"><span class="row" style="width:28px;height:28px;box-sizing:border-box;border-radius:50%;justify-content:center;background:' + (on ? 'var(--accent)' : 'var(--surface)') + ';color:' + (on ? '#FFFFFF' : 'var(--ink)') + ';border:1.5px solid var(--ink)">' + svg(KIND[p.type].icon, 16) + '</span></button>';
+  const on = String(S.sel) === String(pois().indexOf(p)); // 一覧の行から選ぶと文字列、印から選ぶと数になるので、文字列で比べる
+  return '<button data-act="pickPoi" data-i="' + pois().indexOf(p) + '" aria-label="' + p.name + '" class="abs row" style="left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;padding:0;background:transparent;justify-content:center"><span class="row" style="width:28px;height:28px;box-sizing:border-box;border-radius:50%;justify-content:center;background:' + (on ? 'var(--accent)' : 'var(--surface)') + ';color:' + (on ? '#FFFFFF' : 'var(--ink)') + ';border:1.5px solid var(--ink)">' + svg(KIND[p.type].icon, 16) + '</span></button>';
 }
 
 /* ---------- 地図: 区間の段と全体の段(同じ地形を、出すものを変えて描く) ---------- */
@@ -349,13 +379,19 @@ function topCard(D) {
   const n = S.passed.length, beads = Array.from({ length: Math.min(n, 5) }, (_, i) => '<span class="bead" style="opacity:' + (1 - (Math.min(n, 5) - 1 - i) * 0.17) + '"></span>').join('');
   return '<div class="row" style="align-items:flex-end;justify-content:space-between;gap:12px"><div class="col" style="gap:4px;min-width:0"><div class="sec">次の宿場 · ' + S.cur.town + '</div><div class="row" style="gap:4px;font-size:17px;font-weight:600">' + svg(I.flag, 16, 2.4) + '<span>' + S.cur.name + '</span></div></div>' +
     '<div class="col" style="flex:none;align-items:flex-end;gap:4px"><div class="sec">あと</div><div class="d" style="font-size:var(--fs-xl);line-height:1;white-space:nowrap">' + D.left.toFixed(1) + '<span class="unit"> km</span></div></div></div>' +
-    '<div class="row" style="gap:6px" role="img" aria-label="通った宿場 ' + n + '、この区間の ' + Math.round(D.frac * 100) + '%">' + beads + '<div class="track" style="flex:1;margin-left:2px"><div style="width:' + (D.frac * 100) + '%"></div></div><span style="width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);flex:none"></span></div>' +
-    '<div class="row" style="justify-content:space-between;font-size:13px"><div><span style="font-weight:600">通算 ' + D.total.toFixed(1) + ' km</span><span class="sec"> · 宿場 ' + n + '</span></div><div class="sec">' + (D.left > 0 ? 'この調子で約 ' + D.daysLeft + ' 日' : '到着') + '</div></div>';
+    '<div class="row" style="gap:6px" role="img" aria-label="通った宿場 ' + n + '、この区間の ' + Math.round(D.frac * 100) + '%">' + beads + '<div class="track" style="flex:1' + (n ? ';margin-left:2px' : '') + '"><div style="width:' + (D.frac * 100) + '%"></div></div><span style="width:10px;height:10px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ink);flex:none"></span></div>' +
+    '<div class="row" style="justify-content:space-between;font-size:13px"><div><span style="font-weight:600">通算 ' + D.total.toFixed(1) + ' km</span><span class="sec"> · 宿場 ' + n + '</span></div><div class="sec">' + (D.left <= 0 ? '到着' : S.day === 1 && !S.prog ? 'きょう出発' : 'この調子で約 ' + D.daysLeft + ' 日') + '</div></div>';
 }
 function gainCard(D) {
+  // スポーン地点の札。スポーンした直後だけ出る。形は「開いたときの札」と同じ。
+  if (S.gain === 'spawn') return '<div class="row" style="justify-content:space-between"><div class="sec">スポーン地点 · 1 日目</div><button class="x" data-act="hideGain" aria-label="閉じる">' + svg(I.close, 18) + '</button></div>' +
+    '<div class="row" style="align-items:baseline;justify-content:space-between;padding-right:8px"><span class="d" style="font-size:var(--fs-l);line-height:1">' + SPAWN.name + '</span><span style="font-size:13px;font-weight:600">' + SPAWN.country + '</span></div>' +
+    '<div class="row" style="padding-right:8px"><span class="sec" style="line-height:1.5">ここから 1 本の道が始まります。</span></div>';
+  // 今日のうちに入った街(沿道の場所のうち、境を越えた印)があれば、その名前を出す。
+  const entered = pois().filter((p) => p.type === 'border' && p.at <= S.prog + 1e-6 && p.at >= S.prog - S.today - 1e-6).pop();
   return '<div class="row" style="justify-content:space-between"><div class="sec">きょうの分 · ' + num(S.today * STEPS_PER_KM) + ' 歩</div><button class="x" data-act="hideGain" aria-label="閉じる">' + svg(I.close, 18) + '</button></div>' +
     '<div class="row" style="align-items:baseline;justify-content:space-between;padding-right:8px"><div class="d" style="font-size:var(--fs-l);line-height:1;color:var(--accent-ink)">+' + S.today.toFixed(1) + ' km</div><div style="font-size:13px;font-weight:600">+' + num(S.today * XP_PER_KM) + ' XP</div></div>' +
-    '<div class="sec" style="padding-right:8px;line-height:1.5">スキェベルグに入りました · 初めての街 ' + S.towns + '</div>';
+    '<div class="sec" style="padding-right:8px;line-height:1.5">' + (entered ? entered.name.replace(/に入る$/, 'に入りました') + ' · ' : '') + '初めての街 ' + S.towns + '</div>';
 }
 let HERE = [195, 417]; // 現在地の、画面上の位置。ダイブの中心に使う
 let SPOT = {};          // 場所と宿場の、画面上の位置。一覧から Street View へ行くときのダイブの中心
@@ -422,7 +458,7 @@ function mapPic(html, crossfade) {
 function renderMap(D, shown) {
   SPOT = {};
   const m = S.zoom === 'street' ? streetMap(D) : regionMap(D, S.zoom === 'world');
-  const todayPois = POIS.filter((p) => S.cur === CURRENT && p.type !== 'border' && p.at <= S.prog + 1e-6 && p.at >= S.prog - S.today - 1e-6);
+  const todayPois = pois().filter((p) => p.type !== 'border' && p.at <= S.prog + 1e-6 && p.at >= S.prog - S.today - 1e-6);
   const pill = S.zoom === 'world' ? ['trail', 'これまでの道 · 宿場 ' + S.passed.length] : ['today', '今日の道 · ' + (todayPois.length ? todayPois.length + ' か所' : 'まだありません')];
   HERE = m.here;
   mapPic(m.html, shown && !document.body.classList.contains('shot'));
@@ -445,7 +481,7 @@ function sheet(D) {
       if (s.border) rows.push({ km: num(s.cum - s.km + s.border.at) + ' km', icon: KIND.border.icon, name: s.border.name });
     }
   } else {
-    rows = POIS.filter((p) => S.cur === CURRENT && p.at <= S.prog + 1e-6 && p.at >= S.prog - S.today - 1e-6).map((p) => ({ id: POIS.indexOf(p), km: (D.cum + p.at).toFixed(1) + ' km', icon: KIND[p.type].icon, name: p.name, sub: KIND[p.type].label, poi: p.type !== 'border' }));
+    rows = pois().filter((p) => p.at <= S.prog + 1e-6 && p.at >= S.prog - S.today - 1e-6).map((p) => ({ id: pois().indexOf(p), km: (D.cum + p.at).toFixed(1) + ' km', icon: KIND[p.type].icon, name: p.name, sub: KIND[p.type].label, poi: p.type !== 'border' }));
   }
   const title = trail ? 'これまでの道' : '今日の道', count = trail ? '宿場 ' + S.passed.length + ' · ' + D.total.toFixed(1) + ' km' : rows.filter((r) => r.poi).length + ' か所';
   let body = rows.length ? '' : '<div class="sec" style="padding:24px 0;line-height:1.6">まだ通った場所がありません。歩くと、沿道の公園や店がここに並びます。</div>';
@@ -488,7 +524,7 @@ function profile(D) {
   // 国ごとの km。国境より手前はスウェーデン、先はノルウェー(作り物の数字)。
   const borderAt = 204, perCountry = { 'スウェーデン': Math.min(D.total, borderAt), 'ノルウェー': Math.max(0, D.total - borderAt) };
   const chips = D.countries.map((n) => '<div class="row" style="gap:8px;padding:8px 12px;background:var(--group-bg);border-radius:12px;font-size:13px;font-weight:600"><div style="width:30px;height:20px;flex:none;border:var(--flag-line);border-radius:4px;overflow:hidden"><svg aria-hidden="true" viewBox="0 0 30 20" width="30" height="20" style="display:block">' + FLAGS[n] + '</svg></div>' + n + '<span class="sec" style="font-weight:400">' + num(perCountry[n]) + ' km</span></div>').join('');
-  const week = WEEK.map((w, i) => [w[0], i === 6 ? S.today : w[1]]), weekKm = week.reduce((a, w) => a + w[1], 0);
+  const week = S.week.map((w, i) => [w[0], i === 6 ? S.today : w[1]]), weekKm = week.reduce((a, w) => a + w[1], 0);
   const bars = week.map((w, i) => '<div class="col" style="align-items:center;gap:8px"><div style="width:100%;height:' + Math.max(4, Math.round(w[1] / 3.6 * 72)) + 'px;border-radius:6px;background:' + (i === 6 ? 'var(--accent)' : 'var(--week)') + '"></div><div class="sec">' + w[0] + '</div></div>').join('');
   // 通った宿場は長くなるので、新しい 3 つだけ見せ、4 つ目以降は矢印で開く(disclosure)。
   const SHOWN = 3, rows = [];
@@ -501,17 +537,17 @@ function profile(D) {
   const count = (v, l) => '<div class="col" style="gap:4px;flex:1"><div class="d" style="font-size:var(--fs-xl);line-height:1">' + v + '</div><div class="sec">' + l + '</div></div>';
   return { hidden, list, top: '<div class="card" style="gap:12px"><div class="row" style="align-items:flex-end;justify-content:space-between"><div class="d" style="font-size:var(--fs-l);line-height:1"><span class="unit">level </span>' + level + '</div><span class="sec">次の level まで ' + num(XP_PER_LEVEL - into) + ' XP</span></div><div class="track" role="img" aria-label="次の level まで ' + Math.round(into / XP_PER_LEVEL * 100) + '%"><div style="width:' + (into / XP_PER_LEVEL * 100) + '%"></div></div></div>' +
     '<div class="card"><div class="row" style="align-items:flex-end;justify-content:space-between"><div class="col" style="gap:4px"><div class="sec">ヨーテボリから</div><div class="d" style="font-size:var(--fs-xl);line-height:1">' + D.total.toFixed(1) + '<span class="unit"> km</span></div></div><div class="col" style="gap:4px;align-items:flex-end"><div class="sec">歩きはじめて</div>' + big(S.day, '日目') + '</div></div><div class="sec">宿場 ' + S.passed.length + ' · 1 日あたり ' + (D.total / S.day).toFixed(1) + ' km</div></div>' +
-    '<div class="col" style="gap:8px"><h2 class="h2">初めて入った場所</h2><div class="card"><div class="row" style="align-items:flex-end">' + count(S.towns, '街') + count(2, '地域') + count(D.countries.length, '国') + '</div><svg viewBox="0 0 360 144" width="100%" role="img" aria-label="歩いた国を塗った世界地図" style="display:block">' + dots + '</svg><div class="row" style="flex-wrap:wrap;gap:8px">' + chips + '</div></div></div>' +
+    '<div class="col" style="gap:8px"><h2 class="h2">初めて入った場所</h2><div class="card"><div class="row" style="align-items:flex-end">' + count(S.towns, '街') + count(S.regions, '地域') + count(D.countries.length, '国') + '</div><svg viewBox="0 0 360 144" width="100%" role="img" aria-label="歩いた国を塗った世界地図" style="display:block">' + dots + '</svg><div class="row" style="flex-wrap:wrap;gap:8px">' + chips + '</div></div></div>' +
     '<div class="card"><div class="row" style="align-items:flex-end;justify-content:space-between"><div class="sec">今週</div>' + big(weekKm.toFixed(1), 'km') + '</div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end">' + bars + '</div></div>' };
 }
 function arrival(D) {
   const here = P(S.cur.ll), n = S.passed.length + 1;
   const spark = (size, l, t, delay) => '<svg class="spark abs" aria-hidden="true" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" style="fill:var(--star);left:' + l + 'px;top:' + t + 'px;animation-delay:' + delay + 'ms"><path d="' + I.star + '"></path></svg>';
-  const rows = CANDIDATES.map((c, i) => { const t = P(c.ll), rot = Math.atan2(t[0] - here[0], -(t[1] - here[1])) * 180 / Math.PI;
+  const rows = S.cur.next.list.map((c, i) => { const t = P(c.ll), rot = Math.atan2(t[0] - here[0], -(t[1] - here[1])) * 180 / Math.PI;
     return '<button class="row" data-act="depart" data-i="' + i + '" style="min-height:64px;padding:8px 16px;background:transparent;color:var(--ink);text-align:left;gap:12px;border-top:' + (i ? 'var(--rule)' : '0') + '"><span class="row" style="width:32px;height:32px;flex:none;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--ink);justify-content:center">' + svg(I.arrow, 16, 2.4, 'transform:rotate(' + rot.toFixed(0) + 'deg)') + '</span><span class="col" style="flex:1;min-width:0;gap:4px"><span style="font-size:17px;font-weight:600;line-height:1.2">' + c.name + '</span><span class="sec" style="line-height:1.2">' + c.town + ' · ' + c.dir + '</span></span><span class="col" style="align-items:flex-end;gap:4px;flex:none"><span class="d" style="font-size:17px;line-height:1.2">' + c.km + ' km</span><span class="sec" style="line-height:1.2">約 ' + Math.round(c.km / PACE) + ' 日</span></span>' + svg(I.right, 14, 2.6, 'color:var(--sec)') + '</button>'; }).join('');
   return '<div class="col" style="align-items:center;gap:12px"><div style="position:relative;width:152px;height:88px"><div aria-hidden="true" class="abs" style="left:32px;top:0;width:88px;height:88px;border-radius:50%;background:var(--accent);opacity:0.22;filter:blur(16px)"></div><div class="abs row" style="left:40px;top:8px;width:72px;height:72px;border-radius:50%;background:var(--accent);color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,0.4);justify-content:center">' + svg(I.check, 32, 2.8) + '</div>' + spark(16, 12, 12, 140) + spark(12, 128, 4, 180) + spark(16, 132, 52, 210) + spark(12, 4, 60, 230) + '</div>' +
     '<div class="col" style="align-items:center;gap:4px"><h2 id="arr-h" class="d" style="margin:0;font-size:var(--fs-l);line-height:1.3;text-align:center">' + S.cur.name + 'に到着</h2><div class="sec" style="text-align:center;line-height:1.5">' + n + ' つ目の宿場 · 通算 ' + num(D.total) + ' km · ' + S.day + ' 日目</div></div></div>' +
-    '<div class="col" style="gap:8px"><div class="row" style="justify-content:space-between;margin:0 4px"><div style="font-size:13px;font-weight:600;letter-spacing:0.08em">次の宿場</div><div class="sec">道はここから続きます</div></div><div class="col" style="background:var(--group-bg);border-radius:20px;overflow:hidden">' + rows + '</div><div class="sec" style="margin:0 4px;line-height:1.5">来た道のある南東は、候補に入りません。</div></div>';
+    '<div class="col" style="gap:8px"><div class="row" style="justify-content:space-between;margin:0 4px"><div style="font-size:13px;font-weight:600;letter-spacing:0.08em">次の宿場</div><div class="sec">道はここから続きます</div></div><div class="col" style="background:var(--group-bg);border-radius:20px;overflow:hidden">' + rows + '</div><div class="sec" style="margin:0 4px;line-height:1.5">来た道のある' + S.cur.next.back + 'は、候補に入りません。</div></div>';
 }
 function renderProfile(D, fresh) {
   const p = profile(D);
@@ -567,7 +603,7 @@ const ACT = {
     const o = spot || HERE, t = spot ? [195 - o[0], 422 + shift - o[1]] : [0, 0], d = [o[0] + t[0], o[1] + t[1] - shift], ms = spot ? 560 : 460;
     S.sv = null;
     if (key !== null && /^st/.test(key)) { const st = D.stations[+key.slice(2)]; S.sv = { name: st.name, town: st.town, km: st.cum }; }
-    else if (key !== null && POIS[+key]) { const po = POIS[+key]; S.sv = { name: po.name, town: KIND[po.type].label, km: D.cum + po.at }; }
+    else if (key !== null && pois()[+key]) { const po = pois()[+key]; S.sv = { name: po.name, town: KIND[po.type].label, km: D.cum + po.at }; }
     if (S.screen !== 'map' || document.body.classList.contains('shot') || matchMedia('(prefers-reduced-motion: reduce)').matches) { S.street = true; return; }
     if (ph.classList.contains('diving')) return false;
     const px = { '--ox': o[0], '--oy': o[1], '--tx': t[0], '--ty': t[1], '--dx': d[0], '--dy': d[1] }; Object.keys(px).forEach((k) => ph.style.setProperty(k, px[k].toFixed(1) + 'px')); ph.style.setProperty('--dive-ms', ms + 'ms'); ph.classList.add('diving');
@@ -578,26 +614,41 @@ const ACT = {
   goMap: () => { S.screen = 'map'; S.street = false; }, goProfile: () => { S.screen = 'profile'; S.sheet = null; S.more = false; S.street = false; },
   toggleMore: () => { S.more = !S.more; },
   showGain: () => { S.gain = true; S.screen = 'map'; S.sheet = null; }, hideGain: () => { S.gain = false; },
-  walkDay: () => advance(2.1), walkToStation: () => advance(999), reset: () => { S = initial(); },
+  flow: () => { location.search = '?flow=1'; return false; },
+  walkDay: () => advance(2.1), walkToStation: () => advance(999), reset: () => { S = START(); },
   // 宿場を出る。着いた宿場を「通った宿場」に足し、そこを始点に次の leg を始める。スポーンはし直さない。
-  depart: (e) => { const c = CANDIDATES[+e.dataset.i]; S.passed = S.passed.concat([{ ...S.cur, day: S.day }]); S.cur = c; S.prog = 0; S.today = 0; S.arrive = false; S.canArrive = false; S.zoom = 'leg'; S.sel = -1; }
+  depart: (e) => { const c = S.cur.next.list[+e.dataset.i]; S.passed = S.passed.concat([{ ...S.cur, day: S.day }]); S.cur = c; S.prog = 0; S.today = 0; S.arrive = false; S.canArrive = false; S.zoom = 'leg'; S.sel = -1; }
 };
 // 出発した直後、次の宿場への道を、いまいる宿場から伸ばして描く(600ms)。class は描き終わったら外れる(build の once)。
 // 絵の文字列には入れず、出発のときだけ要素に付ける。あとで絵が入れ替わっても、やり直されない。
 function drawLeg() { const pic = L.mapZoom.lastElementChild; if (pic) pic.querySelectorAll('.rest').forEach((el) => { el.setAttribute('pathLength', '1'); el.classList.add('draw'); }); }
-document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-act]'); if (!el || !ACT[el.dataset.act]) return; const act = el.dataset.act; if (ACT[act](el) !== false) { render(); if (act === 'depart') drawLeg(); } });
+document.addEventListener('click', (ev) => { const el = ev.target.closest('[data-act]'); if (!el || !ACT[el.dataset.act]) return; const act = el.dataset.act; if (act !== 'flow' && document.body.classList.contains('spawning')) return; if (ACT[act](el) !== false) { render(); if (act === 'depart') drawLeg(); } });
 
 // ?s=<名前> で、画像を撮るための状態から始める(docs/mock/shoot.sh が使う)。
-const q = new URLSearchParams(location.search), shot = q.get('s');
+// ?flow=1 で、初回起動から通しで見る。spawn.html(title sequence → スポーン → 着地)を画面の上に重ねて流し、
+// 着地後の画面が出そろったら消す。下には同じ状態(1 日目、0 km)のこの画面があるので、そのまま歩きはじめられる。
+// この画面の地形はヨーテボリのまわりだけなので、seed は 0(ヨーテボリ)に固定する。
+const q = new URLSearchParams(location.search), shot = q.get('s'), FLOW = !shot && q.get('flow') === '1';
+function playSpawn() {
+  const p = new URLSearchParams({ seed: '0', embed: '1' }); ['net', 'rm', 'slow', 'wm'].forEach((k) => { if (q.get(k)) p.set(k, q.get(k)); });
+  const f = document.createElement('iframe'); f.id = 'spawn'; f.title = 'スポーン'; f.src = 'spawn.html?' + p;
+  document.body.classList.add('spawning'); L.phone.appendChild(f);
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== f.contentWindow || !ev.data || ev.data.spawnwalk !== 'landed') return;
+    document.body.classList.remove('spawning'); f.classList.add('out'); setTimeout(() => f.remove(), 260);
+  });
+}
+if (FLOW) { START = fresh; S = START(); }
 if (shot) {
   document.body.classList.add('shot');
-  const set = { street: () => {}, leg: () => { S.zoom = 'leg'; }, world: () => { S.zoom = 'world'; }, gain: () => { S.gain = true; },
+  const set = { street: () => {}, fresh: () => { S = fresh(); }, leg: () => { S.zoom = 'leg'; }, world: () => { S.zoom = 'world'; }, gain: () => { S.gain = true; },
     places: () => { S.sheet = 'today'; }, place: () => { S.sheet = 'today'; S.sel = 3; }, trail: () => { S.zoom = 'world'; S.sheet = 'trail'; },
     sv: () => { S.street = true; }, profile: () => { S.screen = 'profile'; }, profile2: () => { S.screen = 'profile'; },
     arrive: () => { advance(999); }, next: () => { advance(999); ACT.depart({ dataset: { i: 0 } }); S.zoom = 'world'; } };
   (set[shot] || set.street)();
 }
 build(); render();
+if (FLOW) playSpawn();
 if (shot === 'profile2') document.getElementById('profile').scrollTop = 9999;
 </script>
 </body>

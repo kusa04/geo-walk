@@ -15,12 +15,13 @@
           spawn.html?flag=<名前>   国旗の見せ方(pole / country / iris / stamp / none。既定は pole)
           spawn.html?wm=<名前>     wordmark の案(a 太さ 700 / b 太さの対比 / c 点との lockup)
           spawn.html?hc=1          コントラストを上げる設定のときの見え方(国旗を出さない)
+          spawn.html?embed=1       操作盤を出さず、画面だけにする。着地後の画面が出そろったら、親のページへ知らせる(index.html?flow=1 が使う)
           spawn.html?s=<名前>      止めた状態で開く(attract / wait / slow / fail / leg / stop / name / done / f<ミリ秒> / t<title sequence のミリ秒>)
 -->
 <style>
 html{-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;gap:32px;padding:32px;box-sizing:border-box;background:#E9E9EE;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;color:#111114}
-body.shot{display:block;padding:0;background:#fff}
+body.shot,body.embed{display:block;padding:0;background:#fff}
 button{font:inherit;cursor:pointer;border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
 button:active{transform:scale(0.97)}
 button:focus-visible{outline:2px solid var(--ink,#111114);outline-offset:2px}
@@ -29,7 +30,7 @@ button:focus-visible{outline:2px solid var(--ink,#111114);outline-offset:2px}
 .t-glass{--road:#FFFFFF;--surface:#FFFFFF;--pin:#1B1916;--pin-fg:#FFFFFF;--ink:#1B1916;--sec:rgba(70,64,56,0.84);--accent:#E0492B;--accent-ink:#B5361B;--land:#F2EFE7;--park:#D5DFC1;--water:#BCD8D4;--fs-l:22px;--fs-xl:34px;--card:rgba(255,255,255,0.8);--blur:blur(24px) saturate(180%);--line:1px solid rgba(255,255,255,0.6);--shadow:0 12px 40px rgba(60,50,30,0.18);--track-bg:rgba(120,120,128,0.2);--btn-bg:#1B1916;--btn-fg:#FFFFFF;--nav-line:1px solid rgba(60,60,67,0.12);--nav-on:#B5361B;--nav-off:#6E6A64;--map-off:rgba(60,60,67,0.18)}
 
 #phone{position:relative;flex:none;width:390px;height:844px;box-sizing:border-box;background:var(--water);color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden;border-radius:32px;box-shadow:0 30px 80px rgba(0,0,0,0.22);--ts:1}
-body.shot #phone{border-radius:0;box-shadow:none}
+body.shot #phone,body.embed #phone{border-radius:0;box-shadow:none}
 #phone canvas{position:absolute;left:0;top:0;width:390px;height:844px;display:block}
 #ghost{opacity:0;pointer-events:none}
 .d{font-weight:600;font-synthesis:none;letter-spacing:-0.02em}
@@ -124,7 +125,7 @@ body.shot #phone{border-radius:0;box-shadow:none}
 #log li span:first-child{flex:none;width:44px;text-align:right;color:rgba(60,60,67,0.6)}
 #hapticDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:rgba(120,120,128,0.3);transition:background 600ms ease-out}
 #hapticDot.on{background:#E0492B;transition:none}
-body.shot #demo{display:none}
+body.shot #demo,body.embed #demo{display:none}
 </style>
 </head>
 <body>
@@ -675,10 +676,10 @@ function flyName() {
 function settleName() { $('slot').style.visibility = 'visible'; $('hero').style.display = 'none'; }
 function chromeAll() { ['g-top', 'g-card', 'g-tools', 'g-bottom'].forEach(show); settleName(); flagAt('final'); $('chrome').inert = false; }
 
-/* ---------- 保存(スポーンは 1 回きり。結果は飛ぶ前に保存する) ---------- */
+/* ---------- 保存(スポーンは 1 回きり。結果は飛ぶ前に保存する)。埋め込み(?embed=1)のときは保存しない ---------- */
 const KEY = 'spawnwalk.mock.spawn';
 const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && Number.isInteger(v.seed) && v.seed >= 0 ? v : null; } catch (e) { return null; } }; // 形の違う保存は、無いものとして扱う
-const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { /* file:// で保存できない環境でも動かす */ } };
+const store = (v) => { if (EMBED) return; try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { /* file:// で保存できない環境でも動かす */ } };
 
 /* ---------- 進行 ---------- */
 // phase: title(初回だけ) / attract(「スポーンする」を押すまで) / wait(応答待ち) / fail / fly(飛行中) / landed(着地後の stagger 中) / done
@@ -710,7 +711,7 @@ function boot(forceSeed) {
   R.seed = saved.seed; $('seed').value = saved.seed; R.spawn = SPAWNS[saved.seed % SPAWNS.length]; R.rand = rng(saved.seed);
   R.cam = worldCam(R.rand());
   if (saved.landed) { // 着地まで済んでいる: 動きは流さず、街路の段から始める
-    planFlight(R.cam, false); R.known = true; R.tf = 1e9; R.cam = R.fl.st; buildChrome(); $('phone').classList.add('now'); chromeAll(); R.phase = 'done';
+    planFlight(R.cam, false); R.known = true; R.tf = 1e9; R.cam = R.fl.st; buildChrome(); $('phone').classList.add('now'); chromeAll(); finish();
     log('着地済みの保存がある。動きは流さない'); draw(); return;
   }
   if (saved.id != null) { log('結果は保存済み(' + R.spawn.name + ')。待たずに飛ぶ'); found(false, true); }
@@ -744,18 +745,20 @@ function found(drift, resumed) {
   if (R.rm) { log('動きを減らす設定: クロスフェードに替える'); R.phase = 'fly'; crossfade(480, () => land(false)); return; }
   R.phase = 'fly'; R.f0 = performance.now(); log('飛ぶ相。溜め → 世界 → 区間 → 街路');
 }
+// 着地後の画面が出そろった。ほかのページに埋め込まれているとき(?embed=1)は、親へ知らせる。続きは親が引き継ぐ。
+function finish() { R.phase = 'done'; if (EMBED && window.parent !== window) window.parent.postMessage({ spawnwalk: 'landed', seed: R.seed }, '*'); }
 // 着地。カメラが止まったフレームで haptic を 1 回。そのあと地名 → 上の札 → タブバーの順に出す。
 function land(skipped) {
   R.cam = R.fl.st; R.tf = 1e9; R.phase = 'landed'; store({ seed: R.seed, id: R.spawn.idx, landed: true });
-  if (skipped) { log('押されたので、着地後の状態へ飛ぶ'); $('phone').classList.add('rm'); chromeAll(); R.phase = 'done'; return; }
+  if (skipped) { log('押されたので、着地後の状態へ飛ぶ'); $('phone').classList.add('rm'); chromeAll(); finish(); return; }
   R.landAt = performance.now(); R.landAge = 0; haptic(); log('着地。haptic を 1 回'); flagAt('land');
-  if (R.rm) { chromeAll(); R.phase = 'done'; return; }
+  if (R.rm) { chromeAll(); finish(); return; }
   later(AFTER.name, () => { $('hero').classList.add('in'); log('地名'); flagAt('name'); });
   later(AFTER.top, () => { show('g-top'); log('上の札'); });
   later(AFTER.card, () => { show('g-card'); flyName(); });
   later(AFTER.tools, () => show('g-tools'));
   later(AFTER.bottom, () => { show('g-bottom'); log('タブバー'); });
-  later(AFTER.done, () => { R.phase = 'done'; $('chrome').inert = false; });
+  later(AFTER.done, () => { $('chrome').inert = false; finish(); });
 }
 // いまの絵を上に残したまま下を描き替え、上をフェードで消す。reduced motion と、押して飛ばすときに使う。
 function ghostFade(ms, change, then) {
@@ -768,7 +771,7 @@ const crossfade = (ms, then) => ghostFade(ms, () => { R.cam = R.fl.st; R.tf = 1e
 function skip() {
   if (R.phase === 'title') { if (!R.rm) { log('押されたので、attract mode へ飛ぶ'); ghostFade(240, () => enterAttract(true)); } }
   else if (R.phase === 'fly' && !R.rm) { R.phase = 'skipping'; crossfade(240, () => land(true)); }
-  else if (R.phase === 'landed') { R.timers.forEach(clearTimeout); R.timers = []; $('phone').classList.add('now'); chromeAll(); R.phase = 'done'; log('押されたので、残りを省く'); }
+  else if (R.phase === 'landed') { R.timers.forEach(clearTimeout); R.timers = []; $('phone').classList.add('now'); chromeAll(); finish(); log('押されたので、残りを省く'); }
 }
 function frame() {
   const n = performance.now(), dt = Math.min(50, n - (R.last || n)); R.last = n; R.clock = n;
@@ -805,7 +808,8 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') skip(); 
 $('spawnBtn').addEventListener('click', press);
 $('retry').addEventListener('click', () => { if (R.phase !== 'fail') return; R.phase = 'wait'; R.t0 = performance.now(); R.long = false; R.nextBlip = R.t0 + 200; setWait('wait'); log('やり直す(同じ seed)'); });
 $('chrome').addEventListener('click', (ev) => { if (ev.target.closest('[data-act=closeSpawn]')) { $('spawnCard').style.display = 'none'; $('goalPill').hidden = false; } });
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(location.search), EMBED = q.get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
 $('rm').checked = q.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; $('north').checked = q.get('north') === '1'; $('slow').checked = q.get('slow') === '1'; $('hc').checked = q.get('hc') === '1' || matchMedia('(prefers-contrast: more)').matches;
 // URL の値は selector に埋め込まず、選択肢と突き合わせる(引用符の入った値で selector が壊れないように)。
 const pick = (name, value, fallback) => { const all = [...document.querySelectorAll('input[name=' + name + ']')]; (all.find((e) => e.value === value) || all.find((e) => e.value === fallback)).checked = true; };

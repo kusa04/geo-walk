@@ -16,6 +16,7 @@ shoot() {
 }
 
 mkdir -p "$here/screens"
+shoot 00-spawned fresh
 shoot 01-map-street street
 shoot 02-map-leg leg
 shoot 03-map-overworld world
