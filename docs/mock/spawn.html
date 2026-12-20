@@ -516,7 +516,7 @@ function chromeAll() { ['g-top', 'g-card', 'g-tools', 'g-bottom'].forEach(show);
 
 /* ---------- 保存(スポーンは 1 回きり。結果は飛ぶ前に保存する) ---------- */
 const KEY = 'spawnwalk.mock.spawn';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && Number.isInteger(v.seed) && v.seed >= 0 ? v : null; } catch (e) { return null; } }; // 形の違う保存は、無いものとして扱う
 const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { /* file:// で保存できない環境でも動かす */ } };
 
 /* ---------- 進行 ---------- */
@@ -617,8 +617,9 @@ $('retry').addEventListener('click', () => { if (R.phase !== 'fail') return; R.p
 $('chrome').addEventListener('click', (ev) => { if (ev.target.closest('[data-act=closeSpawn]')) { $('spawnCard').style.display = 'none'; $('goalPill').hidden = false; } });
 const q = new URLSearchParams(location.search);
 $('rm').checked = q.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; $('north').checked = q.get('north') === '1'; $('slow').checked = q.get('slow') === '1'; $('hc').checked = q.get('hc') === '1' || matchMedia('(prefers-contrast: more)').matches;
-(document.querySelector('input[name=net][value="' + q.get('net') + '"]') || document.querySelector('input[name=net][value=normal]')).checked = true;
-(document.querySelector('input[name=flag][value="' + q.get('flag') + '"]') || document.querySelector('input[name=flag][value=quad]')).checked = true;
+// URL の値は selector に埋め込まず、選択肢と突き合わせる(引用符の入った値で selector が壊れないように)。
+const pick = (name, value, fallback) => { const all = [...document.querySelectorAll('input[name=' + name + ']')]; (all.find((e) => e.value === value) || all.find((e) => e.value === fallback)).checked = true; };
+pick('net', q.get('net'), 'normal'); pick('flag', q.get('flag'), 'quad');
 const again = (seed) => { store(null); R.long = false; boot(seed); };
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-d]'); if (!b) return;
