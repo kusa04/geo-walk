@@ -300,7 +300,7 @@ function streetMap(D) {
 const meMark = (p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="18" style="fill:var(--halo)"></circle><circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" stroke="#FFFFFF" stroke-width="3" style="fill:var(--accent)"></circle>';
 const pinMark = (p) => '<g transform="translate(' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')"><circle r="15" stroke="#FFFFFF" stroke-width="3" style="fill:var(--pin)"></circle><path d="M-4 7 V-7 L6 -3.5 L-4 0" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path></g>';
 function poiMark(x, y, p) {
-  const on = S.sel === POIS.indexOf(p);
+  const on = String(S.sel) === String(POIS.indexOf(p)); // 一覧の行から選ぶと文字列、印から選ぶと数になるので、文字列で比べる
   return '<button data-act="pickPoi" data-i="' + POIS.indexOf(p) + '" aria-label="' + p.name + '" class="abs row" style="left:' + (x - 22) + 'px;top:' + (y - 22) + 'px;width:44px;height:44px;padding:0;background:transparent;justify-content:center"><span class="row" style="width:28px;height:28px;box-sizing:border-box;border-radius:50%;justify-content:center;background:' + (on ? 'var(--accent)' : 'var(--surface)') + ';color:' + (on ? '#FFFFFF' : 'var(--ink)') + ';border:1.5px solid var(--ink)">' + svg(KIND[p.type].icon, 16) + '</span></button>';
 }
 
@@ -555,7 +555,7 @@ function advance(km) {
 const ACT = {
   zoom: (e) => { S.zoom = e.dataset.z; S.sheet = null; S.sel = -1; },
   openSheet: (e) => { S.sheet = e.dataset.k; S.sel = -1; }, closeSheet: () => { S.sheet = null; S.sel = -1; },
-  pickPoi: (e) => { S.sheet = 'today'; S.sel = S.sel === +e.dataset.i ? -1 : +e.dataset.i; },
+  pickPoi: (e) => { S.sheet = 'today'; S.sel = String(S.sel) === e.dataset.i ? -1 : +e.dataset.i; },
   pickRow: (e) => { const i = e.dataset.i; S.sel = String(S.sel) === i ? -1 : i; },
   // 現在地へダイブしてから Street View を開く。動きを減らす設定のときと、地図が出ていないときは、すぐ開く。
   openStreet: (e) => {
