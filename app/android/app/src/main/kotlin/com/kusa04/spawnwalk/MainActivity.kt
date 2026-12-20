@@ -1,4 +1,4 @@
-package com.kusa04.geo_walk
+package com.kusa04.spawnwalk
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -91,7 +91,7 @@ journey の中心になる部品で、構成と費用を左右するので先に
 
 ## 8. アプリ: 地図とゴール
 
-モックの「ジオウォーク」(ガラス調)を土台にする: https://claude.ai/artifact/X875AxYMcEWHZVtkncovXb (作者のみ閲覧可)
+モックの「スポーンウォーク」(ガラス調)を土台にする: https://claude.ai/artifact/X875AxYMcEWHZVtkncovXb (作者のみ閲覧可)
 
 - [ ] 地図タイルの配信元を決める(Protomaps の自前ホスティング / MapTiler / Stadia Maps)(未定)
 - [ ] 地図を出し、経路(進んだ部分と残り)、スタート、ゴール、現在地を描く
