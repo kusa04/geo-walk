@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>スポーンウォーク</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Dela+Gothic+One&family=Space+Grotesk:wght@700&family=Zen+Maru+Gothic:wght@900&family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0}
+button{font:inherit;cursor:pointer;border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+button:active{transform:scale(0.97)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.t-glass{--road:#FFFFFF;--surface:#FFFFFF;--pin:#111114;--pin-line:#FFFFFF;--pin-fg:#FFFFFF;--ink:#111114;--sec:rgba(60,60,67,0.8);--accent:#0A84FF;--accent-ink:#0060DF;--paper:#F2F2F7;--land:#F4F1EA;--hud-halo:#F4F1EA;--park:#D4EBC8;--water:#B5DAF5;--road-minor:#FFFFFF;--display:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;--dw:600;--fs-l:22px;--fs-xl:34px;--card:rgba(255,255,255,0.8);--blur:blur(24px) saturate(180%);--line:1px solid rgba(255,255,255,0.6);--pline:0 solid transparent;--shadow:0 12px 40px rgba(60,50,30,0.18);--modal-shadow:0 24px 60px rgba(0,0,0,0.28);--scrim:rgba(0,0,0,0.32);--track-line:0 solid transparent;--track-bg:rgba(120,120,128,0.2);--btn-bg:#111114;--btn-fg:#FFFFFF;--btn-line:0 solid transparent;--btn-shadow:inset 0 1px 0 rgba(255,255,255,0.24),0 8px 20px rgba(17,17,20,0.24);--btn2-bg:rgba(10,132,255,0.08);--btn2-fg:#0060DF;--btn2-line:1px solid rgba(10,132,255,0.12);--chip-bg:rgba(10,132,255,0.1);--chip-fg:#0060DF;--chip-line:0 solid transparent;--hint-bg:rgba(10,132,255,0.06);--pill-bg:rgba(255,255,255,0.8);--pill-line:1px solid rgba(255,255,255,0.6);--case-full:#FFFFFF;--case-done:transparent;--rest:#AEB2BB;--rest-w:6;--rest-dash:none;--start:#6B6B70;--dot:#FFFFFF;--dot-in:transparent;--halo:rgba(10,132,255,0.18);--block:#FFFFFF;--nav-line:1px solid rgba(60,60,67,0.12);--nav-on:#0060DF;--nav-off:#6B6B70;--rule:1px solid rgba(60,60,67,0.14);--tile-bg:rgba(10,132,255,0.1);--tile-fg:#0060DF;--tile-line:0 solid transparent;--badge-fg:#FFFFFF;--badge-line:0 solid transparent;--badge-shadow:inset 0 1px 0 rgba(255,255,255,0.4);--glow:0.22;--star:#F5A623;--group-bg:rgba(120,120,128,0.1);--week:rgba(10,132,255,0.24);--week-on:#0A84FF;--map-off:rgba(60,60,67,0.18);--map-on:#0A84FF;--map-on-line:none;--legend-line:0 solid transparent;--flag-line:1px solid rgba(60,60,67,0.24);--cc-bg:rgba(120,120,128,0.1)}
+.t-mag{--road:#FFFFFF;--surface:#FFFFFF;--pin:#1B2540;--pin-line:#FFFFFF;--pin-fg:#FFFFFF;--ink:#1B2540;--sec:#5A6072;--accent:#FF6A3D;--accent-ink:#1B2540;--paper:#F7F7F2;--land:#EFEDE6;--hud-halo:#EFEDE6;--park:#E3EADB;--water:#DCE8EC;--road-minor:#F8F7F3;--display:'Bricolage Grotesque','Dela Gothic One',system-ui,sans-serif;--dw:800;--fs-l:24px;--fs-xl:48px;--card:#FFFFFF;--blur:none;--line:1.5px solid #1B2540;--pline:1.5px solid #1B2540;--shadow:0 6px 0 rgba(27,37,64,0.14);--modal-shadow:0 8px 0 #1B2540;--scrim:rgba(27,37,64,0.5);--track-line:1.5px solid #1B2540;--track-bg:#FFFFFF;--btn-bg:#FF6A3D;--btn-fg:#1B2540;--btn-line:1.5px solid #1B2540;--btn-shadow:0 4px 0 #1B2540;--btn2-bg:#FFFFFF;--btn2-fg:#1B2540;--btn2-line:1.5px dashed #1B2540;--chip-bg:#F7F7F2;--chip-fg:#1B2540;--chip-line:1.5px solid #1B2540;--hint-bg:#F7F7F2;--pill-bg:transparent;--pill-line:0 solid transparent;--case-full:transparent;--case-done:#1B2540;--rest:#1B2540;--rest-w:3;--rest-dash:1 8;--start:#1B2540;--dot:#1B2540;--dot-in:#FFFFFF;--halo:transparent;--block:#1B2540;--nav-line:1.5px solid #1B2540;--nav-on:#1B2540;--nav-off:#6B6F7B;--rule:1.5px solid #1B2540;--tile-bg:#F7F7F2;--tile-fg:#1B2540;--tile-line:1.5px solid #1B2540;--badge-fg:#1B2540;--badge-line:1.5px solid #1B2540;--badge-shadow:0 4px 0 #1B2540;--glow:0;--star:#1B2540;--group-bg:#FFFFFF;--week:rgba(27,37,64,0.2);--week-on:#1B2540;--map-off:rgba(27,37,64,0.2);--map-on:#FF6A3D;--map-on-line:#1B2540;--legend-line:1.5px solid #1B2540;--flag-line:1.5px solid #1B2540;--cc-bg:#F7F7F2}
+.t-night{--ink:#EAF0F5;--sec:#9FB0C0;--accent:#FFB547;--accent-ink:#FFB547;--paper:#0F1720;--land:#121C27;--hud-halo:#121C27;--park:#17302B;--water:#16324A;--road-minor:#223040;--road:#2B3A4A;--surface:#18232F;--pin:#EAF0F5;--pin-line:#0F1720;--pin-fg:#0F1720;--display:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;--dw:700;--fs-l:24px;--fs-xl:44px;--card:#18232F;--blur:none;--line:0 solid transparent;--pline:0 solid transparent;--shadow:0 12px 40px rgba(0,0,0,0.4);--modal-shadow:0 24px 60px rgba(0,0,0,0.5);--scrim:rgba(0,0,0,0.55);--track-line:0 solid transparent;--track-bg:#2B3A4A;--btn-bg:#FFB547;--btn-fg:#1A1206;--btn-line:0 solid transparent;--btn-shadow:none;--btn2-bg:#223040;--btn2-fg:#EAF0F5;--btn2-line:0 solid transparent;--chip-bg:rgba(255,181,71,0.16);--chip-fg:#FFB547;--chip-line:0 solid transparent;--hint-bg:#223040;--pill-bg:#18232F;--pill-line:0 solid transparent;--case-full:transparent;--case-done:transparent;--rest:#4A5C70;--rest-w:5;--rest-dash:none;--start:#9FB0C0;--dot:#0F1720;--dot-in:transparent;--halo:rgba(255,181,71,0.2);--block:#FFFFFF;--nav-line:1px solid #2B3A4A;--nav-on:#FFB547;--nav-off:#C5D1DC;--rule:1px solid #2B3A4A;--tile-bg:#223040;--tile-fg:#FFB547;--tile-line:0 solid transparent;--badge-fg:#1A1206;--badge-line:0 solid transparent;--badge-shadow:none;--glow:0.3;--star:#FFB547;--group-bg:#223040;--week:rgba(255,181,71,0.3);--week-on:#FFB547;--map-off:#3A4B5E;--map-on:#FFB547;--map-on-line:none;--legend-line:0 solid transparent;--flag-line:1px solid #3A4B5E;--cc-bg:#223040}
+.t-garden{--ink:#1F2A33;--sec:#5B6770;--accent:#F2622E;--accent-ink:#C2410C;--paper:#F6F8F2;--land:#EEF3E6;--hud-halo:#EEF3E6;--park:#D3E8C1;--water:#BFE0F2;--road-minor:#FFFFFF;--road:#FFFFFF;--surface:#FFFFFF;--pin:#187A4C;--pin-line:#FFFFFF;--pin-fg:#FFFFFF;--display:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;--dw:700;--fs-l:24px;--fs-xl:44px;--card:#FFFFFF;--blur:none;--line:0 solid transparent;--pline:0 solid transparent;--shadow:0 2px 10px rgba(31,42,51,0.12);--modal-shadow:0 10px 30px rgba(31,42,51,0.3);--scrim:rgba(31,42,51,0.45);--track-line:0 solid transparent;--track-bg:#E3E8DC;--btn-bg:#187A4C;--btn-fg:#FFFFFF;--btn-line:0 solid transparent;--btn-shadow:0 4px 14px rgba(31,42,51,0.25);--btn2-bg:#FFFFFF;--btn2-fg:#1F2A33;--btn2-line:1px dashed #5B6770;--chip-bg:#FDEBDD;--chip-fg:#C2410C;--chip-line:0 solid transparent;--hint-bg:#E3F1E8;--pill-bg:#FFFFFF;--pill-line:0 solid transparent;--case-full:transparent;--case-done:transparent;--rest:#9AA79A;--rest-w:6;--rest-dash:none;--start:#1F2A33;--dot:#FFFFFF;--dot-in:transparent;--halo:transparent;--block:#FFFFFF;--nav-line:1px solid #E3E8DC;--nav-on:#187A4C;--nav-off:#5B6770;--rule:1px solid #E3E8DC;--tile-bg:#E3F1E8;--tile-fg:#187A4C;--tile-line:0 solid transparent;--badge-fg:#FFFFFF;--badge-line:0 solid transparent;--badge-shadow:none;--glow:0;--star:#F2B705;--group-bg:#F6F8F2;--week:#F8C9B5;--week-on:#F2622E;--map-off:rgba(31,42,51,0.16);--map-on:#F2622E;--map-on-line:none;--legend-line:0 solid transparent;--flag-line:1px solid rgba(31,42,51,0.2);--cc-bg:#F6F8F2}
+.t-mono{--ink:#0B0B0C;--sec:#5C5C61;--accent:#C6F432;--accent-ink:#0B0B0C;--paper:#F4F4F2;--land:#EDEDEA;--hud-halo:#EDEDEA;--park:#E2E6DC;--water:#DDE3E6;--road-minor:#F6F6F4;--road:#FFFFFF;--surface:#FFFFFF;--pin:#0B0B0C;--pin-line:#FFFFFF;--pin-fg:#C6F432;--display:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;--dw:700;--fs-l:24px;--fs-xl:44px;--card:#FFFFFF;--blur:none;--line:1px solid #0B0B0C;--pline:1px solid #0B0B0C;--shadow:none;--modal-shadow:none;--scrim:rgba(11,11,12,0.6);--track-line:1px solid #0B0B0C;--track-bg:#FFFFFF;--btn-bg:#0B0B0C;--btn-fg:#C6F432;--btn-line:0 solid transparent;--btn-shadow:none;--btn2-bg:#FFFFFF;--btn2-fg:#0B0B0C;--btn2-line:1px solid #0B0B0C;--chip-bg:#C6F432;--chip-fg:#0B0B0C;--chip-line:0 solid transparent;--hint-bg:#F4F4F2;--pill-bg:#FFFFFF;--pill-line:1px solid #0B0B0C;--case-full:transparent;--case-done:#0B0B0C;--rest:#0B0B0C;--rest-w:2;--rest-dash:2 6;--start:#0B0B0C;--dot:#0B0B0C;--dot-in:transparent;--halo:transparent;--block:#0B0B0C;--nav-line:1px solid #0B0B0C;--nav-on:#0B0B0C;--nav-off:#6B6B70;--rule:1px solid rgba(11,11,12,0.16);--tile-bg:#F4F4F2;--tile-fg:#0B0B0C;--tile-line:0 solid transparent;--badge-fg:#0B0B0C;--badge-line:1px solid #0B0B0C;--badge-shadow:none;--glow:0;--star:#0B0B0C;--group-bg:#FFFFFF;--week:rgba(11,11,12,0.16);--week-on:#0B0B0C;--map-off:rgba(11,11,12,0.16);--map-on:#C6F432;--map-on-line:#0B0B0C;--legend-line:1px solid #0B0B0C;--flag-line:1px solid #0B0B0C;--cc-bg:#F4F4F2}
+.t-trail{--ink:#1F2A22;--sec:#55625A;--accent:#2E7D4F;--accent-ink:#1F6B40;--paper:#F3F0E7;--land:#EFEBDD;--hud-halo:#EFEBDD;--park:#D6E5C3;--water:#CFE3E6;--road-minor:#F7F4EA;--road:#FFFDF7;--surface:#FFFDF7;--pin:#1F2A22;--pin-line:#FFFDF7;--pin-fg:#F6D860;--display:'Zen Maru Gothic',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;--dw:900;--fs-l:24px;--fs-xl:44px;--card:#FFFDF7;--blur:none;--line:0 solid transparent;--pline:0 solid transparent;--shadow:0 10px 30px rgba(60,70,40,0.16);--modal-shadow:0 20px 50px rgba(40,50,30,0.3);--scrim:rgba(31,42,34,0.45);--track-line:0 solid transparent;--track-bg:rgba(46,125,79,0.16);--btn-bg:#2E7D4F;--btn-fg:#FFFFFF;--btn-line:0 solid transparent;--btn-shadow:0 6px 16px rgba(46,125,79,0.32);--btn2-bg:rgba(46,125,79,0.1);--btn2-fg:#1F6B40;--btn2-line:0 solid transparent;--chip-bg:#F6D860;--chip-fg:#1F2A22;--chip-line:0 solid transparent;--hint-bg:rgba(46,125,79,0.08);--pill-bg:#FFFDF7;--pill-line:0 solid transparent;--case-full:#FFFDF7;--case-done:transparent;--rest:#B9BFA8;--rest-w:6;--rest-dash:none;--start:#55625A;--dot:#FFFDF7;--dot-in:transparent;--halo:rgba(46,125,79,0.2);--block:#FFFDF7;--nav-line:1px solid rgba(31,42,34,0.1);--nav-on:#1F6B40;--nav-off:#6A736C;--rule:1px solid rgba(31,42,34,0.12);--tile-bg:rgba(46,125,79,0.12);--tile-fg:#1F6B40;--tile-line:0 solid transparent;--badge-fg:#FFFFFF;--badge-line:0 solid transparent;--badge-shadow:inset 0 1px 0 rgba(255,255,255,0.4);--glow:0.25;--star:#F2B705;--group-bg:rgba(31,42,34,0.06);--week:rgba(46,125,79,0.25);--week-on:#2E7D4F;--map-off:rgba(31,42,34,0.16);--map-on:#2E7D4F;--map-on-line:none;--legend-line:0 solid transparent;--flag-line:1px solid rgba(31,42,34,0.2);--cc-bg:rgba(31,42,34,0.06)}
+.t-pop{--ink:#23124A;--sec:#5E5578;--accent:#7C4DFF;--accent-ink:#5B2EE0;--paper:#F4F0FF;--land:#EEE9FB;--hud-halo:#EEE9FB;--park:#D9F2DC;--water:#CDE9FF;--road-minor:#F8F5FF;--road:#FFFFFF;--surface:#FFFFFF;--pin:#23124A;--pin-line:#FFFFFF;--pin-fg:#FFE45C;--display:'M PLUS Rounded 1c',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',system-ui,sans-serif;--dw:800;--fs-l:24px;--fs-xl:48px;--card:#FFFFFF;--blur:none;--line:2px solid #23124A;--pline:2px solid #23124A;--shadow:0 6px 0 #23124A;--modal-shadow:0 8px 0 #23124A;--scrim:rgba(35,18,74,0.55);--track-line:2px solid #23124A;--track-bg:#FFFFFF;--btn-bg:#7C4DFF;--btn-fg:#FFFFFF;--btn-line:2px solid #23124A;--btn-shadow:0 5px 0 #23124A;--btn2-bg:#FFE45C;--btn2-fg:#23124A;--btn2-line:2px solid #23124A;--chip-bg:#FF7AC6;--chip-fg:#23124A;--chip-line:2px solid #23124A;--hint-bg:#FFF6C2;--pill-bg:#FFFFFF;--pill-line:2px solid #23124A;--case-full:transparent;--case-done:#23124A;--rest:#23124A;--rest-w:3;--rest-dash:1 8;--start:#23124A;--dot:#23124A;--dot-in:#FFFFFF;--halo:transparent;--block:#23124A;--nav-line:2px solid #23124A;--nav-on:#5B2EE0;--nav-off:#6E6787;--rule:2px solid #23124A;--tile-bg:#FFE45C;--tile-fg:#23124A;--tile-line:2px solid #23124A;--badge-fg:#FFFFFF;--badge-line:2px solid #23124A;--badge-shadow:0 4px 0 #23124A;--glow:0;--star:#FF7AC6;--group-bg:#FFFFFF;--week:#D9CCFF;--week-on:#7C4DFF;--map-off:#DDD6F3;--map-on:#7C4DFF;--map-on-line:#23124A;--legend-line:2px solid #23124A;--flag-line:2px solid #23124A;--cc-bg:#F4F0FF}
+.d{font-family:var(--display);font-weight:var(--dw);font-synthesis:none;letter-spacing:-0.02em}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes pop{from{opacity:0;transform:scale(0.95)}}
+@keyframes fade{from{opacity:0}}
+@keyframes hero{from{clip-path:circle(26px at 348px 718px)}to{clip-path:circle(1000px at 348px 718px)}}
+@keyframes heroout{from{clip-path:circle(1000px at 348px 718px)}to{clip-path:circle(26px at 348px 718px);opacity:0}}
+.hero{animation:hero 420ms cubic-bezier(0.32,0.72,0,1)}
+.heroout{animation:heroout 280ms cubic-bezier(0.32,0.72,0,1) forwards}
+@keyframes spark{from{opacity:0;transform:scale(0.6) rotate(-20deg)}}
+@keyframes boing{0%{opacity:0;transform:scale(0.8)}55%{opacity:1;transform:scale(1.05)}78%{transform:scale(0.985)}100%{transform:scale(1)}}
+.rise{animation:rise 320ms cubic-bezier(0.32,0.72,0,1)}
+.shift{transition:transform 320ms cubic-bezier(0.32,0.72,0,1)}
+.grow{transition:width 900ms cubic-bezier(0.23,1,0.32,1)}
+.pop{animation:pop 240ms cubic-bezier(0.23,1,0.32,1)}
+.fade{animation:fade 200ms ease-out}
+.spark{animation:spark 520ms cubic-bezier(0.23,1,0.32,1) both}
+.t-mag .goalcard,.t-pop .goalcard{animation:boing 620ms ease-out}
+.t-glass .goalcard,.t-mono .goalcard,.t-trail .goalcard,.t-night .goalcard,.t-garden .goalcard{animation:pop 240ms cubic-bezier(0.23,1,0.32,1)}
+@media (prefers-reduced-motion: reduce){.hero,.heroout,.rise,.pop,.fade,.spark,.t-mag .goalcard,.t-pop .goalcard,.t-glass .goalcard,.t-mono .goalcard,.t-trail .goalcard,.t-night .goalcard,.t-garden .goalcard{animation:none}button,.shift,.grow{transition:none}}
+</style>
+</helmet>
+<div class="{{ themeClass }}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--land); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: hidden">
+
+<sc-if value="{{ isMap }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; inset: 0">
+<div class="shift" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: {{ mapShift }}">
+<svg viewBox="0 0 390 844" width="390" height="844" role="img" aria-label="現在地を中心にした地図と、ゴールまでの道のり" style="display: block">
+<rect x="0" y="0" width="390" height="844" style="fill: var(--land)"></rect>
+<g style="transform: {{ camT }}; transform-origin: 0 0">
+<rect x="150" y="-175" width="124" height="62" rx="4" style="fill: var(--park)"></rect>
+<rect x="216" y="382" width="66" height="52" rx="4" style="fill: var(--park)"></rect>
+<sc-for list="{{ parks }}" as="k" hint-placeholder-count="4">
+<rect x="{{ k.x }}" y="{{ k.y }}" width="{{ k.w }}" height="{{ k.h }}" rx="1" style="fill: var(--park)"></rect>
+</sc-for>
+<path d="M-10 320 C80 300 120 250 200 245 S330 170 400 150" fill="none" style="stroke: var(--water)" stroke-width="30"></path>
+<path d="{{ streetsD }}" fill="none" vector-effect="non-scaling-stroke" stroke-width="5" style="stroke: var(--road); opacity: {{ lod }}"></path>
+<path d="M0 95 L390 82 M0 165 L390 168 M0 242 L390 252 M0 405 L390 414 M92 -200 L110 800 M250 -200 L250 800" fill="none" vector-effect="non-scaling-stroke" style="stroke: var(--road-minor)" stroke-width="4"></path>
+<path d="M0 -90 L390 -105 M0 -20 L390 -30 M0 60 L390 40 M0 130 L390 120 M0 200 L390 215 M0 280 L390 290 M0 360 L390 372 M0 440 L390 455 M0 520 L390 530 M0 600 L390 612 M0 680 L390 690 M39 -200 L83 800 M124 -200 L147 800 M216 -200 L193 800 M284 -200 L307 800 M356 -200 L333 800" fill="none" vector-effect="non-scaling-stroke" style="stroke: var(--road)" stroke-width="9" stroke-linecap="round"></path>
+<polyline points="{{ routePts }}" fill="none" vector-effect="non-scaling-stroke" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--case-full)"></polyline>
+<polyline points="{{ routePts }}" fill="none" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--rest); stroke-width: var(--rest-w); stroke-dasharray: var(--rest-dash)"></polyline>
+<polyline points="{{ donePts }}" fill="none" vector-effect="non-scaling-stroke" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--case-done)"></polyline>
+<polyline points="{{ donePts }}" fill="none" vector-effect="non-scaling-stroke" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--accent)"></polyline>
+<g transform="{{ startT }}"><circle cx="0" cy="0" r="6" fill="#FFFFFF" style="stroke: var(--start)" stroke-width="3"></circle></g>
+<g transform="{{ goalT }}">
+<circle cx="0" cy="0" r="15" style="fill: var(--pin); stroke: var(--pin-line)" stroke-width="3"></circle>
+<path d="M-4 7 V-7 L6 -3.5 L-4 0" style="fill: var(--pin-fg); stroke: var(--pin-fg)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path>
+</g>
+<g transform="{{ meT }}">
+<circle cx="0" cy="0" r="18" style="fill: var(--halo)"></circle>
+<circle cx="0" cy="0" r="9" style="fill: var(--accent); stroke: var(--dot)" stroke-width="3"></circle>
+<circle cx="0" cy="0" r="3" style="fill: var(--dot-in)"></circle>
+</g>
+</g>
+</svg>
+<sc-for list="{{ marks }}" as="m" hint-placeholder-count="3">
+<button onClick="{{ m.open }}" aria-label="{{ m.name }}" style="position: absolute; left: {{ m.left }}; top: {{ m.top }}; width: 44px; height: 44px; padding: 0; background: transparent; display: flex; align-items: center; justify-content: center">
+<span style="width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; background: {{ m.bg }}; color: {{ m.fg }}; border: 1.5px solid var(--ink); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ m.icon }}"></path></svg></span>
+</button>
+</sc-for>
+</div>
+
+
+<sc-if value="{{ sheetClosed }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: var(--line); border-radius: 20px; box-shadow: var(--shadow)">
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<div style="font-size: 13px; color: var(--sec)">{{ country }} · {{ city }}</div>
+<div style="display: flex; align-items: center; gap: 4px; font-size: 17px; font-weight: 600">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 21 V4 L18 8 L6 12"></path></svg>
+<span>{{ goal }}</span>
+</div>
+</div>
+<div style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px">
+<div style="font-size: 13px; color: var(--sec)">あと</div>
+<div class="d" style="font-size: var(--fs-l); line-height: 1; white-space: nowrap">{{ leftText }}<span style="font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sec)"> km</span></div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; height: 8px; box-sizing: border-box; border: var(--track-line); background: var(--track-bg); border-radius: 4px; overflow: hidden"><div style="height: 100%; background: var(--accent); width: {{ progPct }}"></div></div>
+<div style="font-size: 13px; font-weight: 600; width: 36px; text-align: right">{{ pctText }}</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showGain }}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="position: absolute; left: 16px; right: 16px; top: 124px; display: flex; flex-direction: column; gap: 8px; padding: 4px 8px 16px 16px; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: var(--line); border-radius: 20px; box-shadow: var(--shadow); transform-origin: top center">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="font-size: 13px; color: var(--sec)">今回の散歩 · {{ gainKm }} km</div>
+<button onClick="{{ dismissGain }}" aria-label="閉じる" style="width: 44px; height: 44px; border-radius: 50%; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"></path></svg>
+</button>
+</div>
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding-right: 8px">
+<div class="d" style="font-size: var(--fs-l); line-height: 1; color: var(--accent-ink)">+{{ gainXp }} XP</div>
+<div style="font-size: 13px; font-weight: 600">Lv {{ gainLv }}</div>
+</div>
+<div style="height: 8px; margin-right: 8px; box-sizing: border-box; border: var(--track-line); background: var(--track-bg); border-radius: 4px; overflow: hidden"><div class="grow" style="height: 100%; background: var(--accent); width: {{ gainPct }}"></div></div>
+<div style="font-size: 13px; color: var(--sec)">{{ gainNote }}</div>
+</div>
+</sc-if>
+<div style="position: absolute; left: 20px; bottom: 104px; display: flex; flex-direction: column; gap: 12px; text-shadow: 0 0 3px var(--hud-halo), 2px 0px 0 var(--hud-halo), -2px 0px 0 var(--hud-halo), 0px 2px 0 var(--hud-halo), 0px -2px 0 var(--hud-halo), 1.5px 1.5px 0 var(--hud-halo), -1.5px 1.5px 0 var(--hud-halo), 1.5px -1.5px 0 var(--hud-halo), -1.5px -1.5px 0 var(--hud-halo)">
+<div style="display: flex; flex-direction: column; gap: 4px"><div class="d" style="font-size: var(--fs-l); line-height: 1">{{ stepsText }}</div><div style="font-size: 13px; font-weight: 600">今日の歩数</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div class="d" style="font-size: var(--fs-l); line-height: 1">{{ todayText }}</div><div style="font-size: 13px; font-weight: 600">今日の km</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><div class="d" style="font-size: var(--fs-l); line-height: 1">{{ totalText }}</div><div style="font-size: 13px; font-weight: 600">全長 km</div></div>
+</div>
+
+<button onClick="{{ openStreet }}" aria-label="現在地を Street View で見る" style="position: absolute; right: 16px; bottom: 100px; width: 52px; height: 52px; border-radius: 50%; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); color: var(--ink); border: var(--line); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12 Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
+<div style="position: absolute; left: 20px; bottom: 280px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start">
+<div style="padding: 0 8px; border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 600; line-height: 1.4">{{ scaleLabel }}</div>
+<div aria-hidden="true" style="height: 6px; box-sizing: border-box; border: 2px solid var(--ink); border-top: 0; width: {{ scaleW }}"></div>
+</div>
+<sc-if value="{{ goalOff }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: {{ indL }}; top: {{ indT }}; width: 112px; height: 44px; margin: -22px 0 0 -56px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 22px; background: var(--pin); color: var(--pin-fg); font-size: 13px; font-weight: 600; box-shadow: var(--shadow)">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none; transform: rotate({{ indRot }})"><path d="M12 20 V4 M6 10 L12 4 L18 10"></path></svg>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 21 V4 L18 8 L6 12"></path></svg>
+<span>{{ leftText }} km</span>
+</div>
+</sc-if>
+<button onClick="{{ toggleView }}" aria-pressed="{{ viewAria }}" aria-label="道のり全体を見る" style="position: absolute; right: 80px; bottom: 100px; width: 52px; height: 52px; border-radius: 50%; background: {{ viewBg }}; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); color: {{ viewFg }}; border: var(--line); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15"></path></svg>
+</button>
+<sc-if value="{{ sheetClosed }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ openSheet }}" style="position: absolute; right: 16px; bottom: 168px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); color: var(--ink); border: var(--line); box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600">
+今日の道 · {{ poiCountText }}
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 L12 8 L19 15"></path></svg>
+</button>
+</sc-if>
+<div style="position: absolute; left: 16px; bottom: 86px; padding: 0 8px; border-radius: 8px; background: var(--card); font-size: 13px; line-height: 1.4">© OpenStreetMap</div>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div class="rise" role="dialog" aria-label="今日の道" style="position: absolute; left: 0; right: 0; bottom: 0; height: 440px; z-index: 4; box-sizing: border-box; display: flex; flex-direction: column; background: var(--surface); border-radius: 28px 28px 0 0; box-shadow: 0 -8px 32px rgba(40,40,50,0.2)">
+<div aria-hidden="true" style="width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--track-bg); flex: none"></div>
+<div style="flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 8px 4px 20px">
+<div style="display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 17px; font-weight: 600">今日の道</h2><span style="font-size: 13px; color: var(--sec)">{{ poiCountText }}</span></div>
+<button onClick="{{ closeSheet }}" aria-label="閉じる" style="width: 44px; height: 44px; border-radius: 50%; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"></path></svg>
+</button>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px">
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 24px 0; font-size: 13px; line-height: 1.6; color: var(--sec)">まだ通った場所がありません。walk を押して歩くと、沿道の公園や店がここに並びます。</div>
+</sc-if>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<div style="border-top: {{ r.rule }}">
+<sc-if value="{{ r.isPoi }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ r.open }}" aria-expanded="{{ r.aria }}" style="width: 100%; min-height: 60px; padding: 8px 0; background: transparent; color: var(--ink); text-align: left; display: flex; align-items: center; gap: 12px">
+<span style="width: 52px; flex: none; font-size: 13px; color: var(--sec)">{{ r.kmText }}</span>
+<span style="width: 32px; height: 32px; flex: none; box-sizing: border-box; border-radius: 50%; background: {{ r.bg }}; color: {{ r.fg }}; border: 1.5px solid var(--ink); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.icon }}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 17px; font-weight: 600; line-height: 1.2">{{ r.name }}</span><span style="font-size: 13px; color: var(--sec); line-height: 1.2">{{ r.typeLabel }}</span></span>
+</button>
+<sc-if value="{{ r.selected }}" hint-placeholder-val="{{ false }}">
+<button class="pop" onClick="{{ openStreet }}" style="width: 100%; height: 44px; margin: 0 0 12px; border-radius: 22px; background: var(--btn-bg); color: var(--btn-fg); border: var(--btn-line); font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12 Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+この場所を Street View で見る
+</button>
+</sc-if>
+</sc-if>
+<sc-if value="{{ r.isBorder }}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 44px; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--sec)">
+<span style="width: 52px; flex: none">{{ r.kmText }}</span>
+<span style="width: 32px; flex: none; display: flex; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.icon }}"></path></svg></span>
+<span style="font-weight: 600; color: var(--ink)">{{ r.name }}</span>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="padding-top: 16px; font-size: 13px; color: var(--sec)">地図データ © OpenStreetMap contributors</div>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isStreet }}" hint-placeholder-val="{{ false }}">
+<div class="{{ streetClass }}" style="position: absolute; inset: 0; z-index: 5; background: #D6E9EE">
+<svg viewBox="0 0 390 844" width="390" height="844" role="img" aria-label="現在地の風景(仮の絵)" style="display: block">
+<rect x="0" y="0" width="390" height="420" fill="#D6E9EE"></rect>
+<circle cx="296" cy="150" r="30" fill="#FFF3CC"></circle>
+<rect x="0" y="420" width="390" height="424" fill="#E6E3DA"></rect>
+<path d="M195 420 L-40 844 L430 844 Z" fill="#CBCED3"></path>
+<path d="M195 440 L193 492 L197 492 Z M195 540 L189 650 L201 650 Z M195 710 L184 844 L206 844 Z" fill="#FFFFFF"></path>
+<sc-for list="{{ blocks }}" as="b" hint-placeholder-count="8">
+<rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" fill="{{ b.fill }}" style="stroke: var(--block)" stroke-width="1.5"></rect>
+</sc-for>
+</svg>
+<button onClick="{{ closeStreet }}" aria-label="マップに戻る" style="position: absolute; left: 16px; top: 16px; width: 48px; height: 48px; border-radius: 50%; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); color: var(--ink); border: var(--line); display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"></path></svg>
+</button>
+<div class="rise" style="position: absolute; left: 12px; right: 12px; bottom: 24px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 16px 20px; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border: var(--line); border-radius: 24px; box-shadow: var(--shadow)">
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em">{{ country }}</div><div class="d" style="font-size: var(--fs-l); line-height: 1.2">{{ city }}</div></div>
+<div class="d" style="font-size: var(--fs-l); line-height: 1.2; white-space: nowrap">{{ progText }}<span style="font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sec)"> km 地点</span></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; padding: 32px 16px 108px; background: var(--paper)">
+<h1 class="d" style="margin: 0 4px; font-size: var(--fs-xl); line-height: 1.1">プロフィール</h1>
+<div style="background: var(--surface); border: var(--pline); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px"><div style="font-size: 13px; color: var(--sec)">level</div><div class="d" style="font-size: var(--fs-xl); line-height: 1">{{ level }}</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end"><div style="font-size: 13px; color: var(--sec)">総距離</div><div class="d" style="font-size: var(--fs-l); line-height: 1">{{ totalKm }}<span style="font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sec)"> km</span></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="height: 12px; box-sizing: border-box; border: var(--track-line); background: var(--track-bg); border-radius: 6px; overflow: hidden"><div style="height: 100%; background: var(--accent); width: {{ xpPct }}"></div></div>
+<div style="font-size: 13px; color: var(--sec)">次の level まで {{ xpLeft }} XP</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em">歩いた国</h2>
+<div style="background: var(--surface); border: var(--pline); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div class="d" style="font-size: var(--fs-l); line-height: 1">{{ countryCount }}<span style="font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sec)"> か国</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sec)"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: var(--map-on); border: var(--legend-line)"></span>歩いた場所</div>
+</div>
+<svg viewBox="0 0 360 144" width="100%" role="img" aria-label="歩いた国を塗った世界地図" style="display: block">
+<sc-for list="{{ dots }}" as="p" hint-placeholder-count="40">
+<circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}" style="fill: {{ p.fill }}; stroke: {{ p.stroke }}" stroke-width="1.2"></circle>
+</sc-for>
+</svg>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ countries }}" as="c" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--cc-bg); border-radius: 12px; font-size: 13px; font-weight: 600">
+<div style="width: 30px; height: 20px; box-sizing: content-box; flex: none; border: var(--flag-line); border-radius: 4px; overflow: hidden">
+<svg aria-hidden="true" viewBox="0 0 30 20" width="30" height="20" style="display: block">
+<sc-for list="{{ c.rects }}" as="q" hint-placeholder-count="2"><rect x="{{ q.x }}" y="{{ q.y }}" width="{{ q.w }}" height="{{ q.h }}" fill="{{ q.fill }}"></rect></sc-for>
+<sc-for list="{{ c.circles }}" as="q" hint-placeholder-count="0"><circle cx="{{ q.x }}" cy="{{ q.y }}" r="{{ q.r }}" fill="{{ q.fill }}"></circle></sc-for>
+<sc-for list="{{ c.stars }}" as="q" hint-placeholder-count="0"><polygon points="{{ q.points }}" fill="{{ q.fill }}"></polygon></sc-for>
+</svg>
+</div>
+{{ c.name }}
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="background: var(--surface); border: var(--pline); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div style="font-size: 13px; color: var(--sec)">今週</div>
+<div class="d" style="font-size: var(--fs-l); line-height: 1">{{ weekKm }}<span style="font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--sec)"> km</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end">
+<sc-for list="{{ week }}" as="w" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 100%; height: {{ w.h }}; border-radius: 6px; background: {{ w.bg }}"></div><div style="font-size: 13px; color: var(--sec)">{{ w.d }}</div></div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em">ゴールした旅</h2>
+<div style="background: var(--surface); border: var(--pline); border-radius: 24px; padding: 0 20px; display: flex; flex-direction: column">
+<sc-for list="{{ finished }}" as="f" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: {{ f.rule }}">
+<div style="width: 40px; height: 40px; box-sizing: border-box; flex: none; border: var(--tile-line); border-radius: 12px; background: var(--tile-bg); color: var(--tile-fg); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21 V4 L18 8 L6 12"></path></svg></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 17px; font-weight: 600">{{ f.goal }}</span><span style="font-size: 13px; color: var(--sec)">{{ f.from }}</span></div>
+<span class="d" style="font-size: 17px; white-space: nowrap">{{ f.km }} km</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showNav }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="メイン" style="position: absolute; left: 0; right: 0; bottom: 0; height: 84px; box-sizing: border-box; padding-bottom: 12px; display: flex; justify-content: center; background: var(--card); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); border-top: var(--nav-line)">
+<button onClick="{{ goMap }}" style="width: 96px; flex: none; background: transparent; color: {{ navMap }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z"></path><path d="M9 4 V18 M15 6 V20"></path></svg>
+マップ
+</button>
+<div style="width: 88px; flex: none"></div>
+<button onClick="{{ goProfile }}" style="width: 96px; flex: none; background: transparent; color: {{ navProfile }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21 C4 16.5 7.5 14 12 14 S20 16.5 20 21"></path></svg>
+プロフィール
+</button>
+</nav>
+<button onClick="{{ toggleWalk }}" aria-pressed="{{ walkAria }}" style="position: absolute; left: 159px; bottom: 48px; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; background: {{ fabBg }}; color: {{ fabFg }}; border: {{ fabLine }}; box-shadow: var(--btn-shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 13px; font-weight: 600; line-height: 1.2">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="15.5" rx="3" ry="4.5"></ellipse><circle cx="5.6" cy="9.4" r="1.1"></circle><circle cx="8" cy="8.6" r="1.2"></circle><circle cx="10.4" cy="9.4" r="1.1"></circle><ellipse cx="16" cy="11.5" rx="3" ry="4.5"></ellipse><circle cx="13.6" cy="5.4" r="1.1"></circle><circle cx="16" cy="4.6" r="1.2"></circle><circle cx="18.4" cy="5.4" r="1.1"></circle></svg>
+walk
+</button>
+</sc-if>
+
+<sc-if value="{{ goalModal }}" hint-placeholder-val="{{ false }}">
+<div class="fade" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--scrim)">
+<div class="goalcard" role="dialog" aria-modal="true" aria-labelledby="goal-h" style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; padding: 28px 20px 20px; background: var(--surface); border: var(--pline); border-radius: 28px; box-shadow: var(--modal-shadow)">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+<div style="position: relative; width: 152px; height: 88px">
+<div aria-hidden="true" style="position: absolute; left: 32px; top: 0; width: 88px; height: 88px; border-radius: 50%; background: var(--accent); opacity: var(--glow); filter: blur(16px)"></div>
+<div style="position: absolute; left: 40px; top: 8px; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; background: var(--accent); color: var(--badge-fg); border: var(--badge-line); box-shadow: var(--badge-shadow); display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 L10 17.5 L19 7"></path></svg>
+</div>
+<svg class="spark" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="fill: var(--star); position: absolute; left: 12px; top: 12px; animation-delay: 160ms"><path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z"></path></svg>
+<svg class="spark" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: var(--star); position: absolute; left: 128px; top: 4px; animation-delay: 240ms"><path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z"></path></svg>
+<svg class="spark" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="fill: var(--star); position: absolute; left: 132px; top: 52px; animation-delay: 320ms"><path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z"></path></svg>
+<svg class="spark" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" style="fill: var(--star); position: absolute; left: 4px; top: 60px; animation-delay: 400ms"><path d="M12 2 L14.2 9.8 L22 12 L14.2 14.2 L12 22 L9.8 14.2 L2 12 L9.8 9.8 Z"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<h2 id="goal-h" class="d" style="margin: 0; font-size: var(--fs-l); line-height: 1.3; text-align: center">{{ goal }}に到着</h2>
+<div style="font-size: 13px; color: var(--sec); text-align: center">おつかれさまでした。{{ totalText }} km、歩ききりました。</div>
+</div>
+<div class="d" style="font-size: var(--fs-xl); line-height: 1; color: var(--accent-ink)">+{{ gainXp }}<span style="font-size: 17px"> XP</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em">次の旅</div>
+<div style="border: var(--pline); background: var(--group-bg); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden">
+<sc-for list="{{ tiers }}" as="tier" hint-placeholder-count="4">
+<button onClick="{{ tier.pick }}" style="height: 56px; padding: 0 16px; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: {{ tier.rule }}">
+<span class="d" style="font-size: 17px">{{ tier.label }} km</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sec)">{{ tier.note }}
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"></path></svg>
+</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["night","garden","glass","magazine","mono","trail","pop"],"default":"glass"},"$preview":{"width":390,"height":844}}'>
+const VP = [[66,282],[138,284],[202,285],[204,208],[207,125],[209,49],[291,45],[349,42],[351,-29]];
+// Places along the first journey: km from the start, kind, name, and which side of the road the map mark sits on.
+const POIS = [
+  { km: 0.9, type: 'cafe', name: 'カフェ・フサーレン', side: -1 },
+  { km: 1.8, type: 'park', name: 'クングスパルケン', side: 1 },
+  { km: 3.1, type: 'shop', name: 'サルハーレン市場', side: -1 },
+  { km: 4.4, type: 'church', name: 'ハーガ教会', side: 1 },
+  { km: 5.6, type: 'border', name: 'マヨルナ=リンネ区に入る', side: 0 },
+  { km: 6.3, type: 'park', name: 'スロッツスコーゲン', side: 1 },
+  { km: 7.8, type: 'cafe', name: 'ダ・マッテオ', side: -1 },
+  { km: 9.2, type: 'shop', name: 'リンネ通りの古書店', side: 1 }
+];
+// Small streets, drawn only when the camera is close. One world unit is about 17 m (the 10 km route is 583 units long).
+function streetGrid() {
+  const gaps = [6, 8, 7, 9, 6, 7, 8]; let d = '', k = 0;
+  for (let x = 4; x < 390; x += gaps[k++ % 7]) d += 'M' + x + ' -130V420';
+  for (let y = -126; y < 420; y += gaps[k++ % 7]) d += 'M0 ' + y + 'H390';
+  return d;
+}
+const STREETS = streetGrid();
+const PARKS = [{ x: 214, y: 132, w: 30, h: 40 }, { x: 84, y: 236, w: 36, h: 34 }, { x: 300, y: 58, w: 34, h: 30 }, { x: 150, y: 296, w: 30, h: 26 }, { x: 222, y: 60, w: 26, h: 30 }];
+const FOLLOW_K = 844 / (1.5 * 58.3);
+function partial(pts, frac) {
+  const out = [pts[0]], end = pointAt(pts, frac); let total = 0; const segs = [];
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); segs.push(d); total += d; }
+  let left = Math.max(0, Math.min(1, frac)) * total;
+  for (let i = 0; i < segs.length && left > segs[i]; i++) { out.push(pts[i + 1]); left -= segs[i]; }
+  out.push(end);
+  return out;
+}
+const KIND = {
+  cafe: { label: 'カフェ', icon: 'M5 9 H16 V15 A4 4 0 0 1 12 19 H9 A4 4 0 0 1 5 15 Z M16 10.5 H18 A2 2 0 0 1 18 14.5 H16 M8 3 V6 M12 3 V6' },
+  park: { label: '公園', icon: 'M12 21 V14 M12 14 C7 14 5 11 7 8 C6 4 10 2 12 4 C14 2 18 4 17 8 C19 11 17 14 12 14 Z' },
+  shop: { label: '店', icon: 'M5 8 H19 L18 21 H6 Z M9 8 V6 A3 3 0 0 1 15 6 V8' },
+  church: { label: '教会', icon: 'M12 2 V7 M10 4.5 H14 M6 21 V12 L12 7 L18 12 V21 Z M10.5 21 V16.5 H13.5 V21' },
+  border: { label: '', icon: 'M3 12 H7 M10 12 H14 M17 12 H21' }
+};
+const FIRST = { total: 10, city: 'ヨーテボリ', country: 'スウェーデン', goal: 'マストフッグ教会' };
+const NEXT = {
+  10: { city: 'ポルト', country: 'ポルトガル', goal: 'クレリゴスの塔' },
+  50: { city: 'ナポリ', country: 'イタリア', goal: 'ポンペイ遺跡' },
+  100: { city: '京都', country: '日本', goal: '姫路城' },
+  1500: { city: 'リスボン', country: 'ポルトガル', goal: 'ノートルダム大聖堂' }
+};
+const NOTES = { 10: '数日', 50: '2 週間ほど', 100: '1 か月ほど', 1500: '1 年がかり' };
+const FILLS = ['#F6E3D2', '#E3EBF2', '#F4EBC8', '#E3EDDD', '#EEE0EA', '#DAE6EC'];
+const HEIGHTS = [260, 420, 320, 500, 380, 300, 450];
+const RULE = 'var(--rule)';
+const WEEK = [['月', 3.2], ['火', 5.6], ['水', 1.8], ['木', 4.4], ['金', 6.1], ['土', 2.3], ['日', 0]];
+// World as a 40 x 16 grid of dots (9 deg of longitude by 8 deg of latitude per cell, 72N down to 56S). Each row lists [fromCol, toCol] runs of land.
+const LAND = [
+  [[2,13],[14,17],[20,39]],
+  [[2,13],[14,14],[20,38]],
+  [[5,13],[19,35]],
+  [[6,12],[19,34],[35,35]],
+  [[6,11],[19,21],[23,35]],
+  [[7,10],[18,33]],
+  [[8,10],[18,26],[27,31]],
+  [[9,10],[18,25],[28,28],[30,33]],
+  [[11,14],[18,24],[30,33]],
+  [[11,16],[21,24],[31,35]],
+  [[11,15],[21,24],[33,35]],
+  [[12,15],[21,23],[25,25],[32,36]],
+  [[12,14],[21,23],[32,36]],
+  [[11,13],[22,22],[35,36],[39,39]],
+  [[11,12],[38,38]],
+  [[11,12]]
+];
+// Cells [row, col] that each walked country fills on that grid.
+const CELLS = {
+  'スウェーデン': [[0,21],[1,21]], 'ポルトガル': [[3,19]], 'イタリア': [[3,21]], '日本': [[3,35],[4,35]],
+  'ベトナム': [[6,31],[7,31]], 'チリ': [[12,12],[13,12],[14,11],[15,11]]
+};
+function star(cx, cy, r) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.4 : r; pts.push((cx + q * Math.cos(a)).toFixed(2) + ',' + (cy + q * Math.sin(a)).toFixed(2)); }
+  return pts.join(' ');
+}
+function R(x, y, w, h, fill) { return { x: x, y: y, w: w, h: h, fill: fill }; }
+const FLAGS = {
+  'スウェーデン': { rects: [R(0,0,30,20,'#006AA7'), R(9,0,4,20,'#FECC00'), R(0,8,30,4,'#FECC00')] },
+  'ポルトガル': { rects: [R(0,0,12,20,'#046A38'), R(12,0,18,20,'#DA291C')], circles: [{ x: 12, y: 10, r: 4, fill: '#FFE900' }] },
+  'イタリア': { rects: [R(0,0,10,20,'#008C45'), R(10,0,10,20,'#FFFFFF'), R(20,0,10,20,'#CD212A')] },
+  '日本': { rects: [R(0,0,30,20,'#FFFFFF')], circles: [{ x: 15, y: 10, r: 6, fill: '#BC002D' }] },
+  'ベトナム': { rects: [R(0,0,30,20,'#DA251D')], stars: [{ points: star(15, 10, 6), fill: '#FFFF00' }] },
+  'チリ': { rects: [R(0,0,30,10,'#FFFFFF'), R(0,0,10,10,'#0039A6'), R(0,10,30,10,'#D52B1E')], stars: [{ points: star(5, 5, 3.4), fill: '#FFFFFF' }] }
+};
+function pointAt(pts, frac) {
+  const segs = []; let total = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); segs.push(d); total += d; }
+  let left = Math.max(0, Math.min(1, frac)) * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (left <= segs[i]) { const k = segs[i] ? left / segs[i] : 0; return [pts[i][0] + (pts[i+1][0]-pts[i][0])*k, pts[i][1] + (pts[i+1][1]-pts[i][1])*k]; }
+    left -= segs[i];
+  }
+  return pts[pts.length-1];
+}
+function km(v, total) { return total > 100 ? Math.round(v).toLocaleString('ja-JP') : v.toFixed(1); }
+class Component extends DCLogic {
+  state = { screen: 'map', journey: FIRST, prog: 0, today: 0, walking: false, closing: false, goalModal: false, done: [], sheet: false, sel: -1, bank: 0, sessionStart: 0, gain: null, gainShown: false, overview: false };
+  componentWillUnmount() { clearInterval(this.walkTimer); clearTimeout(this.closeTimer); clearTimeout(this.gainTimer); }
+  reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // XP is added only when a walk ends: the distance of the session is banked, and the card shows the bar growing.
+  banked(st, prog) {
+    const km = Math.max(0, prog - st.sessionStart);
+    clearTimeout(this.gainTimer);
+    this.gainTimer = setTimeout(() => this.setState({ gainShown: true }), 80);
+    return { bank: st.bank + km, gain: { km: km, from: st.bank }, gainShown: false };
+  }
+  toggleWalk() {
+    const s = this.state, total = s.journey.total;
+    clearInterval(this.walkTimer);
+    if (s.walking) { this.setState((st) => ({ walking: false, ...this.banked(st, st.prog) })); return; }
+    if (s.prog >= total) return;
+    if (this.reduced()) {
+      const prog = Math.min(total, s.prog + total * 0.2);
+      this.setState((st) => ({ prog: prog, today: st.today + 1, walking: false, goalModal: prog >= total, ...this.banked({ bank: st.bank, sessionStart: st.prog }, prog) }));
+      return;
+    }
+    this.setState({ walking: true, sessionStart: s.prog, gain: null });
+    this.walkTimer = setInterval(() => {
+      this.setState((st) => {
+        const t = st.journey.total, prog = Math.min(t, st.prog + t * 0.004);
+        if (prog >= t) { clearInterval(this.walkTimer); return { prog: prog, today: st.today + 0.02, walking: false, goalModal: true, ...this.banked(st, prog) }; }
+        return { prog: prog, today: st.today + 0.02 };
+      });
+    }, 50);
+  }
+  closeStreet() {
+    if (this.reduced()) { this.setState({ screen: 'map', closing: false }); return; }
+    this.setState({ closing: true });
+    clearTimeout(this.closeTimer);
+    this.closeTimer = setTimeout(() => this.setState({ screen: 'map', closing: false }), 280);
+  }
+  pick(total) {
+    this.setState((s) => ({
+      done: [{ from: s.journey.city + ' · ' + s.journey.country, goal: s.journey.goal, km: s.journey.total, country: s.journey.country }].concat(s.done),
+      journey: { total: total, ...NEXT[total] }, prog: 0, walking: false, goalModal: false, sheet: false, sel: -1, gain: null, sessionStart: 0
+    }));
+  }
+  renderVals() {
+    const s = this.state, scr = s.screen, j = s.journey;
+    const frac = s.prog / j.total;
+    const v = pointAt(VP, frac);
+    const todayKm = s.today;
+    const pos = frac * 20, base = Math.floor(pos), phase = pos - base;
+    const blocks = [];
+    for (let d = 5; d >= 0; d--) {
+      const z = Math.max(0.3, d + 1 - phase), k = 1 / z, id = base + d;
+      const hL = HEIGHTS[id % 7], hR = HEIGHTS[(id + 3) % 7];
+      blocks.push({ x: 195 - 420 * k, y: 420 - hL * k, w: 190 * k, h: (hL + 424) * k, fill: FILLS[id % 6] });
+      blocks.push({ x: 195 + 230 * k, y: 420 - hR * k, w: 190 * k, h: (hR + 424) * k, fill: FILLS[(id + 2) % 6] });
+    }
+    const doneKm = s.done.reduce((a, f) => a + f.km, 0);
+    const totalXp = 6240 + Math.round(s.bank * 100);
+    const g = s.gain || { km: 0, from: 0 };
+    const fromXp = 6240 + Math.round(g.from * 100), toXp = fromXp + Math.round(g.km * 100);
+    const fromLv = 7 + Math.floor((fromXp - 6000) / 1000), toLv = 7 + Math.floor((toXp - 6000) / 1000), up = toLv > fromLv;
+    const fromPct = ((fromXp - 6000) % 1000) / 10, toPct = up ? 100 : ((toXp - 6000) % 1000) / 10;
+    const into = (totalXp - 6000) % 1000;
+    const finished = s.done.concat([{ from: 'ハノイ · ベトナム', goal: '文廟', km: 10, country: 'ベトナム' }, { from: 'バルパライソ · チリ', goal: 'バブリッツァ宮殿', km: 50, country: 'チリ' }]).map((f, i) => ({ ...f, rule: i ? RULE : '0' }));
+    const names = [];
+    [j.country].concat(finished.map((f) => f.country)).forEach((n) => { if (names.indexOf(n) < 0) names.push(n); });
+    const week = WEEK.map((w, i) => { const val = i === 6 ? todayKm : w[1]; return { d: w[0], v: val, h: Math.max(4, Math.round(val / 6.4 * 72)) + 'px', bg: i === 6 ? 'var(--week-on)' : 'var(--week)' }; });
+    const hit = {};
+    names.forEach((n) => (CELLS[n] || []).forEach((c) => { hit[c[0] + ':' + c[1]] = true; }));
+    const dots = [];
+    LAND.forEach((runs, row) => runs.forEach((run) => {
+      for (let col = run[0]; col <= run[1]; col++) {
+        const on = !!hit[row + ':' + col];
+        dots.push({ x: col * 9 + 4.5, y: row * 9 + 4.5, r: on ? 3.6 : 2.6, fill: on ? 'var(--map-on)' : 'var(--map-off)', stroke: on ? 'var(--map-on-line)' : 'none' });
+      }
+    }));
+    // Camera: follow mode keeps the current position at the centre of the visible map area; overview shows the whole route.
+    const k = s.overview ? 1 : FOLLOW_K, tx = s.overview ? 0 : 195 - k * v[0], ty = s.overview ? 222 : 417 - k * v[1];
+    const pin = (p) => 'translate(' + p[0] + ' ' + p[1] + ') scale(' + (1 / k) + ')';
+    const goalW = VP[VP.length - 1], gx = tx + k * goalW[0], gy = ty + k * goalW[1];
+    const goalOff = !(gx > 24 && gx < 366 && gy > 130 && gy < 700);
+    const ddx = gx - 195, ddy = gy - 417, lim = Math.min((ddx > 0 ? 127 : 127) / (Math.abs(ddx) || 1), (ddy > 0 ? 273 : 267) / (Math.abs(ddy) || 1));
+    const passed = (j === FIRST ? POIS : []).map((p, i) => ({ ...p, i: i })).filter((p) => p.km <= s.prog + 0.0001);
+    const places = passed.filter((p) => p.type !== 'border');
+    const pick = (i) => () => this.setState((st) => ({ sheet: true, sel: st.sel === i ? -1 : i }));
+    const marks = places.map((p) => {
+      const a = pointAt(VP, p.km / 10), b = pointAt(VP, p.km / 10 + 0.004), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, on = s.sel === p.i;
+      const sx = tx + k * a[0] - dy / n * 22 * p.side, sy = ty + k * a[1] + dx / n * 22 * p.side;
+      return { vis: sx > -20 && sx < 410 && sy > 110 && sy < 760, name: p.name, icon: KIND[p.type].icon, left: (sx - 22) + 'px', top: (sy - 22) + 'px', bg: on ? 'var(--accent)' : 'var(--surface)', fg: on ? '#FFFFFF' : 'var(--ink)', open: pick(p.i) };
+    }).filter((m) => m.vis);
+    const rows = passed.map((p, k) => {
+      const on = s.sel === p.i;
+      return { isPoi: p.type !== 'border', isBorder: p.type === 'border', kmText: p.km.toFixed(1) + ' km', name: p.name, typeLabel: KIND[p.type].label, icon: KIND[p.type].icon, selected: on, aria: on ? 'true' : 'false', bg: on ? 'var(--accent)' : 'var(--surface)', fg: on ? '#FFFFFF' : 'var(--ink)', rule: k ? 'var(--rule)' : '0', open: pick(p.i) };
+    });
+    return {
+      camT: 'translate(' + tx + 'px, ' + ty + 'px) scale(' + k + ')', lod: s.overview ? 0 : 1, streetsD: STREETS, parks: PARKS,
+      donePts: partial(VP, frac).map((p) => p.join(',')).join(' '), startT: pin(VP[0]), goalT: pin(goalW), meT: pin(v),
+      goalOff: goalOff && !s.sheet, indL: (195 + ddx * lim) + 'px', indT: (417 + ddy * lim) + 'px', indRot: (Math.atan2(ddx, -ddy) * 180 / Math.PI) + 'deg',
+      scaleLabel: s.overview ? '1 km' : '200 m', scaleW: (s.overview ? 58.3 : 11.66 * k) + 'px',
+      viewAria: s.overview ? 'true' : 'false', viewBg: s.overview ? 'var(--btn-bg)' : 'var(--card)', viewFg: s.overview ? 'var(--btn-fg)' : 'var(--ink)',
+      toggleView: () => this.setState((st) => ({ overview: !st.overview })),
+      marks: marks, rows: rows, noRows: rows.length === 0, poiCountText: places.length ? places.length + ' か所' : 'まだありません',
+      sheetOpen: s.sheet, sheetClosed: !s.sheet, mapShift: s.sheet ? 'translateY(-120px)' : 'none',
+      openSheet: () => this.setState({ sheet: true }), closeSheet: () => this.setState({ sheet: false, sel: -1 }),
+      isMap: scr === 'map' || scr === 'street', isStreet: scr === 'street', isProfile: scr === 'profile',
+      showNav: true, goalModal: s.goalModal,
+      routePts: VP.map((p) => p.join(',')).join(' '), routeOff: 100 - frac * 100, vx: v[0], vy: v[1],
+      city: j.city, country: j.country, goal: j.goal,
+      pctText: Math.round(frac * 100) + '%', progPct: (frac * 100) + '%', progText: km(s.prog, j.total), totalText: j.total.toLocaleString('ja-JP'), leftText: km(j.total - s.prog, j.total),
+      stepsText: Math.round(todayKm * 1312).toLocaleString('ja-JP'), todayText: todayKm.toFixed(1),
+      walking: s.walking, walkAria: s.walking ? 'true' : 'false', streetClass: s.closing ? 'heroout' : 'hero',
+      fabBg: s.walking ? 'var(--btn-fg)' : 'var(--btn-bg)', fabFg: s.walking ? 'var(--btn-bg)' : 'var(--btn-fg)', fabLine: s.walking ? '2px solid var(--btn-bg)' : 'var(--btn-line)',
+      blocks: blocks, gainXp: Math.round(g.km * 100).toLocaleString('ja-JP'), gainKm: g.km.toFixed(1), gainLv: fromLv,
+      gainPct: (s.gainShown ? toPct : fromPct) + '%', gainNote: up ? 'Lv ' + toLv + ' に上がりました' : '次の level まで ' + (1000 - ((toXp - 6000) % 1000)) + ' XP',
+      showGain: !!s.gain && g.km > 0 && !s.walking && !s.goalModal && !s.sheet, dismissGain: () => this.setState({ gain: null }),
+      tiers: [10, 50, 100, 1500].map((n, i) => ({ label: n.toLocaleString('ja-JP'), note: NOTES[n], rule: i ? RULE : '0', pick: () => this.pick(n) })),
+      level: 7 + Math.floor((totalXp - 6000) / 1000), xpLeft: 1000 - into, xpPct: (into / 10) + '%', totalKm: (62.4 + doneKm + s.prog).toFixed(1),
+      finished: finished, dots: dots, countryCount: names.length,
+      countries: names.map((n) => { const f = FLAGS[n] || {}; return { name: n, rects: f.rects || [R(0,0,30,20,'#FFFFFF')], circles: f.circles || [], stars: f.stars || [] }; }),
+      week: week, weekKm: week.reduce((a, w) => a + w.v, 0).toFixed(1),
+      navMap: scr === 'map' ? 'var(--nav-on)' : 'var(--nav-off)', navProfile: scr === 'profile' ? 'var(--nav-on)' : 'var(--nav-off)',
+      themeClass: ({ glass: 't-glass', magazine: 't-mag', night: 't-night', garden: 't-garden', mono: 't-mono', trail: 't-trail', pop: 't-pop' })[this.props.theme ?? 'glass'] || 't-glass',
+      toggleWalk: () => this.toggleWalk(), closeStreet: () => this.closeStreet(), openStreet: () => this.setState({ screen: 'street', closing: false }),
+      goMap: () => this.setState({ screen: 'map' }), goProfile: () => this.setState({ screen: 'profile' }), goStreet: () => this.setState({ screen: 'street' })
+    };
+  }
+}
+</script>
+</body>
+</html>
