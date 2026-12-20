@@ -5,7 +5,7 @@
 普通の散歩アプリは自分が歩いた道を地図に表示する。spawnwalk は世界中のどこかへランダムに飛ばされ、そこから少し先の名所がゴールに決まる。現実で動けば動くほど、行ったことのない街の道をゴールへ向かって進んでいく。
 
 > 現在は設計と環境構築の段階で、機能はまだ実装されていない。
-> 画面のモック: https://claude.ai/artifact/X875AxYMcEWHZVtkncovXb (作者のみ閲覧可)
+> 画面のモック: [docs/mock/](docs/mock/README.md)(画像と要点)。正本のアーティファクトは https://claude.ai/artifact/X875AxYMcEWHZVtkncovXb (作者のみ閲覧可)
 
 このファイルが仕様の正本。段取りは [PROGRESS.md](PROGRESS.md)、設計を変えた経緯は [docs/decisions.md](docs/decisions.md) にある。
 
@@ -99,7 +99,7 @@
 .
 ├── app/              Flutter アプリ
 ├── server/           Go の API サーバー
-├── docs/             設計を変えた経緯
+├── docs/             設計を変えた経緯、画面のモック(docs/mock/)
 ├── .github/          CI
 └── PROGRESS.md       ロードマップ
 ```
