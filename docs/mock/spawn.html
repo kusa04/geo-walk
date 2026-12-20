@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>spawnwalk モック(スポーンの camera flight)</title>
+<title>spawnwalk モック(title sequence とスポーンの camera flight)</title>
 <!--
   初回起動で 1 回だけ流れる、スポーンの動きの試作。ブラウザでそのまま開くと動く。
   地形、場所の名前、距離は作り物。tokens と着地後の画面は index.html(thru-hike 版)の街路の段に合わせている。
 
-  流れ: 待ち(indeterminate) → 応答 → 溜め → 世界 → 区間 → 街路(determinate) → 着地 → 地名 → 上の札 → タブバー
+  流れ: title sequence(白 → ping と国旗 → wordmark → wipe。初回の 1 回だけ) → 待ち(indeterminate) → 応答 → 溜め → 世界 → 区間 → 街路(determinate) → 着地 → 地名 → 上の札 → タブバー
   開き方: spawn.html?seed=7        seed を指定して最初から再生する(開発用の入口)
           spawn.html?net=slow      応答の速さ(fast / normal / slow / fail)
           spawn.html?rm=1          動きを減らす設定のときの見え方
-          spawn.html?flag=<名前>   国旗の見せ方(quad / pole / country / iris / stamp / none)
+          spawn.html?flag=<名前>   国旗の見せ方(pole / country / iris / stamp / none。既定は pole)
+          spawn.html?wm=<名前>     wordmark の案(a 太さ 700 / b 太さの対比 / c 点との lockup)
           spawn.html?hc=1          コントラストを上げる設定のときの見え方(国旗を出さない)
-          spawn.html?s=<名前>      止めた状態で開く(wait / slow / fail / leg / stop / name / done / f<ミリ秒>)
+          spawn.html?s=<名前>      止めた状態で開く(wait / slow / fail / leg / stop / name / done / f<ミリ秒> / t<title sequence のミリ秒>)
 -->
 <style>
 html{-webkit-tap-highlight-color:transparent}
@@ -45,7 +46,16 @@ body.shot #phone{border-radius:0;box-shadow:none}
 .hud{text-shadow:0 0 3px var(--land),2px 0 0 var(--land),-2px 0 0 var(--land),0 2px 0 var(--land),0 -2px 0 var(--land),1.5px 1.5px 0 var(--land),-1.5px 1.5px 0 var(--land),1.5px -1.5px 0 var(--land),-1.5px -1.5px 0 var(--land)}
 .seg{height:44px;width:44px;border-radius:22px;background:transparent;color:var(--ink);font-size:13px;font-weight:600}
 .seg[aria-pressed=true]{background:var(--btn-bg);color:var(--btn-fg)}
-.credit{left:16px;bottom:148px;padding:0 8px;border-radius:8px;background:var(--card);font-size:13px;line-height:1.4}
+.credit{left:16px;bottom:148px;padding:0 8px;border-radius:8px;background:var(--card);font-size:13px;line-height:1.4;transition:opacity 200ms ease-out}
+/* title sequence の間は白い画面なので、地図の出典を出さない */
+#phone.ttl .credit{opacity:0;transition:none}
+/* wordmark。1 文字ずつ、#wmLine(mask)の中を下から上がる。文字の位置は、1 続きの文字として組んだときの位置(kerning 込み)を測って置く */
+#wm{position:absolute;inset:0;pointer-events:none;color:var(--ink);font-kerning:normal;font-optical-sizing:auto;font-synthesis:none}
+#wm.out{opacity:0;transition:opacity 240ms ease-out}
+#phone.now #wm{transition:none}
+#wmLine{position:absolute;overflow:hidden;white-space:pre;line-height:1.2}
+#wmLine .c{position:absolute;top:0;will-change:transform}
+#wmDot{position:absolute;border-radius:50%;background:var(--accent)}
 
 /* 着地のあとに順に出すもの。出る動きは index.html と同じ 320ms の rise。--ts は「1/4 の速さで見る」ための倍率 */
 .st{opacity:0;transform:translateY(12px);transition:opacity calc(320ms*var(--ts)) cubic-bezier(0.32,0.72,0,1),transform calc(320ms*var(--ts)) cubic-bezier(0.32,0.72,0,1)}
@@ -67,16 +77,9 @@ body.shot #phone{border-radius:0;box-shadow:none}
 #heroName{display:inline-block;font-size:var(--fs-xl);line-height:1;white-space:nowrap;transform-origin:0 0}
 #heroName.fly{transition:transform calc(520ms*var(--ts)) cubic-bezier(0.32,0.72,0,1),text-shadow calc(520ms*var(--ts)) ease-out;text-shadow:0 0 0 transparent}
 /* 国旗の見せ方。#fan は地図の上、札の下の層。開く・閉じるは .open / .shut で切り替える */
-@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 #fan{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #fan .fill{position:absolute;opacity:var(--fan-a,0.3)}
 #fan .fill svg,#fan .cloth svg{display:block;width:100%;height:100%}
-/* 扇(quadrant): 要は画面の左端の少し外、地名の下。旗は動かさず、見える角度を真上から右へ 0 → 90 度に広げる(clock wipe) */
-#fan .quad{position:absolute;inset:0;--ang:0deg;-webkit-mask-image:conic-gradient(from -2deg at -24px 356px,#000 var(--ang),transparent 0);mask-image:conic-gradient(from -2deg at -24px 356px,#000 var(--ang),transparent 0);transition:--ang calc(520ms*var(--ts)) cubic-bezier(0.32,0.72,0,1)}
-#fan.open .quad{--ang:94deg}
-#fan.shut .quad{transition:--ang calc(260ms*var(--ts)) cubic-bezier(0.4,0,1,1)}
-#fan .quad .fill{left:-24px;top:-24px;width:380px;height:380px;clip-path:circle(380px at 0 100%)}
-#fan .quad .edge{position:absolute;left:0;top:0;overflow:visible}
 /* A 竿の旗: 現在地の印の上に竿が立ち、旗が素早く揚がる。着地後も残る */
 #fan .pole{position:absolute;left:194px;top:354px;width:2px;height:54px;border-radius:1px;background:var(--ink);transform-origin:50% 100%;transform:scaleY(0);transition:transform calc(140ms*var(--ts)) ease-out}
 #fan .cloth{position:absolute;left:196px;top:354px;width:42px;height:28px;overflow:hidden;box-shadow:0 0 0 1px rgba(27,25,22,0.45);transform:translateY(26px);opacity:0;transition:transform calc(240ms*var(--ts)) cubic-bezier(0.23,1,0.32,1) calc(100ms*var(--ts)),opacity calc(80ms*var(--ts)) linear calc(100ms*var(--ts))}
@@ -121,6 +124,7 @@ body.shot #demo{display:none}
 <div id="phone" class="t-glass">
   <canvas id="map" role="img" aria-label="地図"></canvas>
   <canvas id="ghost" aria-hidden="true"></canvas>
+  <div id="wm" class="out" aria-hidden="true"><div id="wmDot"></div><div id="wmLine"></div></div>
   <div class="abs credit">© OpenStreetMap</div>
   <div id="fan" aria-hidden="true"></div>
   <div id="chrome" inert></div>
@@ -132,9 +136,10 @@ body.shot #demo{display:none}
 </div>
 
 <div id="demo">
-  <h1>スポーンの camera flight</h1>
+  <h1>title sequence とスポーンの camera flight</h1>
   <p>初回起動で 1 回だけ流れる動きの試作。地形と場所は作り物。ここから下の操作は、アプリの画面の一部ではない。</p>
-  <p>飛んでいる間に画面を押すと、着地後の状態へ飛ぶ(Esc でも同じ)。</p>
+  <p>title sequence の間に画面を押すと、待ちの相へ飛ぶ。飛んでいる間に押すと、着地後の状態へ飛ぶ(Esc でも同じ)。</p>
+  <p>title sequence は初回の 1 回だけ。もう一度見るには「最初から」のどちらかを押す。</p>
   <label>seed <input id="seed" type="text" inputmode="numeric" aria-label="seed"></label>
   <button data-d="play">この seed で最初から</button>
   <button class="ghost" data-d="reroll">seed を引き直して最初から</button>
@@ -146,12 +151,16 @@ body.shot #demo{display:none}
     <label><input type="radio" name="net" value="fail"> 1 回目は失敗する</label>
   </fieldset>
   <fieldset><legend>国旗の見せ方</legend>
-    <label><input type="radio" name="flag" value="quad"> 扇(地名の裏に 90 度で開く)</label>
     <label><input type="radio" name="flag" value="pole"> A 竿の旗(着地で揚がる)</label>
     <label><input type="radio" name="flag" value="country"> B 国の形(世界地図で塗る)</label>
     <label><input type="radio" name="flag" value="iris"> C iris(印から円が開く)</label>
     <label><input type="radio" name="flag" value="stamp"> D 印(地名の右上に押す)</label>
     <label><input type="radio" name="flag" value="none"> 出さない</label>
+  </fieldset>
+  <fieldset><legend>wordmark の案</legend>
+    <label><input type="radio" name="wm" value="a"> a 太さ 700、字間 -0.04em</label>
+    <label><input type="radio" name="wm" value="b"> b 太さの対比(spawn 700 / walk 400)</label>
+    <label><input type="radio" name="wm" value="c"> c lockup(点と wordmark を 1 組に)</label>
   </fieldset>
   <label><input type="checkbox" id="rm"> 動きを減らす(reduced motion)</label>
   <label><input type="checkbox" id="north"> 着地で北を上に戻す</label>
@@ -300,9 +309,14 @@ const WAIT_LONG = 10000, DRIFT = 9;            // 10 秒で文言を変える / 
 const NET = { fast: 1600, normal: 4200, slow: 13500, fail: 3500 };
 const E = { inout: bez(0.65, 0, 0.35, 1), pan: bez(0.3, 0.6, 0.2, 1), land: bez(0.3, 0.2, 0.1, 1), ant: bez(0.4, 0, 0.2, 1) };
 const turn = (u) => sstep(0.3, 0.95, u);
+// title sequence の拍(ms)。ping を n 個(間隔は gap0 から gap1 へ詰まっていく。平均 110) → 各 ping の flag あとに国旗 → wordmark(1 文字ずつ char ずらし) → wipe。end で待ちの相へ渡す。
+const TT = { ping: 200, gap0: 140, gap1: 80, n: 9, flag: 120, pop: 240, word: 1400, char: 30, charIn: 360, wipe: 2300, end: 2800 };
+const RAMP = 800, BEAT = 600;                  // 世界の流れが 0 から DRIFT まで加速する長さ / 応答が先に届いていたときに待ちを見せる 1 拍
+E.back = bez(0.175, 0.885, 0.32, 1.275);       // 1 回だけ行き過ぎて戻る(overshoot)
+E.rise = bez(0.32, 0.72, 0, 1); E.exit = bez(0.4, 0, 1, 1);
 
 function planFlight(cam0, drift) {
-  const sp = R.spawn, v = drift ? DRIFT / 1000 / cam0.w : 0;
+  const sp = R.spawn, v = drift ? DRIFT * R.dk / 1000 / cam0.w : 0;
   const c1 = { ...cam0, x: cam0.x + v * T.ping / 2 }, a1 = { ...c1, w: c1.w * Math.pow(2, -0.2) };
   const leg = legCam(sp), k = Math.round(a1.x - leg.x); leg.x += k;        // 経度は近い側へ回る
   const st = streetCam(sp, R.north); st.x += k;
@@ -360,6 +374,7 @@ function draw() {
       for (const pl of shp.polys) { poly(c, pl.map(at)); c.closePath(); c.stroke(); } c.restore();
     }
   }
+  if (R.tt >= 0) titleCover(c);
   // 捨てた候補点。輪が広がって消え、小さな点が残る。飛びはじめたら全部消す。
   const fade = sp ? 1 - sstep(0, 400, R.tf) : 1;
   if (fade > 0) for (const b of R.blips) {
@@ -368,6 +383,8 @@ function draw() {
     if (!R.rm) ring(c, p, 4 + 11 * E.pan(age / 600), C.ink, fade * 0.6 * (1 - clamp(age / 600, 0, 1)), 1.5);
     ring(c, p, 2.5, C.ink, fade * (R.rm ? 0.3 * clamp(age / 200, 0, 1) : lerp(0.8, 0.3, clamp(age / 900, 0, 1))));
   }
+  if (R.tt >= 0) titleFlags(c);
+  wordAt();
   if (!sp) return;
 
   const sa = sstep(110, 260, ppk), ra = sstep(0.8, 5, ppk) * (1 - sa), thin = clamp(ppk / 12, 0.3, 1);
@@ -401,6 +418,96 @@ function draw() {
   c.beginPath(); c.arc(me[0], me[1], 9 * grow, 0, 7); c.lineWidth = 3 * grow; c.strokeStyle = '#FFFFFF'; c.stroke();
 }
 
+/* ---------- title sequence(初回の 1 回だけ。白 → ping と国旗 → wordmark → wipe) ---------- */
+// ping は待ちの相の blip そのもの(R.blips に入れる)。白い覆いが消えたあとも、同じ点が同じ場所に残る。
+// wordmark の案。[文字, 太さ, 字間(em)] の並び。c は点(現在地の印と同じ色)と 1 組にする。
+const WORD = 'spawnwalk';
+const WMODES = { a: [['spawnwalk', 700, -0.04]], b: [['spawn', 700, -0.04], ['walk', 400, -0.03]], c: [['spawnwalk', 600, -0.02]] };
+const WM = { chars: [], band: 60, dot: false };
+function buildWord() {
+  const line = $('wmLine'), dot = $('wmDot'), parts = WMODES[R.wm], lock = R.wm === 'c', DOTK = 0.46, PAD = 8;
+  line.style.cssText = 'left:0;top:0;overflow:visible'; line.textContent = '';
+  const m = document.createElement('span'); line.appendChild(m);
+  for (const p of parts) { const sp = document.createElement('span'); sp.textContent = p[0]; sp.style.fontWeight = p[1]; sp.style.letterSpacing = p[2] + 'em'; m.appendChild(sp); }
+  // 1 続きの文字として組み、1 文字ごとの位置を測る。こうすると kerning の効いた位置が取れる。
+  const measure = () => { const out = [], r = document.createRange(); for (const sp of m.children) { const tn = sp.firstChild; for (let i = 0; i < tn.length; i++) { r.setStart(tn, i); r.setEnd(tn, i + 1); const b = r.getBoundingClientRect(); out.push({ ch: tn.data[i], x: b.left, r: b.right, w: sp.style.fontWeight }); } } return out; };
+  let size = 100, cs;
+  for (let k = 0; k < 3; k++) { line.style.fontSize = size + 'px'; cs = measure(); size = (W - 40) / ((cs[cs.length - 1].r - cs[0].x) / size + (lock ? DOTK : 0)); } // 画面の幅(左右 20 px の余白)に収まる大きさ
+  line.style.fontSize = size + 'px'; cs = measure();
+  const textW = cs[cs.length - 1].r - cs[0].x, lineH = size * 1.2, x0 = (W - textW - (lock ? DOTK * size : 0)) / 2 + (lock ? DOTK * size : 0), x00 = cs[0].x;
+  // 点の置き場所: x の字の高さの真ん中。基線は、高さ 0 の印を行に入れて測る。
+  const probe = document.createElement('span'); probe.style.cssText = 'display:inline-block;width:0;height:0'; m.appendChild(probe);
+  const base = probe.getBoundingClientRect().top - line.getBoundingClientRect().top + (lineH - m.getBoundingClientRect().height) / 2;
+  ctx.save(); ctx.font = parts[0][1] + ' ' + size + 'px ' + getComputedStyle(document.body).fontFamily; const xh = ctx.measureText('x').actualBoundingBoxAscent; ctx.restore();
+  line.textContent = ''; line.style.cssText = 'left:' + (x0 - PAD) + 'px;top:' + (CY - lineH / 2) + 'px;width:' + (textW + PAD * 2) + 'px;height:' + lineH + 'px;font-size:' + size + 'px';
+  WM.chars = cs.map((c) => { const e = document.createElement('span'); e.className = 'c'; e.textContent = c.ch; e.style.left = (PAD + c.x - x00) + 'px'; e.style.fontWeight = c.w; line.appendChild(e); return e; });
+  const d = xh * 0.86; WM.dot = lock; dot.hidden = !lock;
+  dot.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (x0 - DOTK * size + (DOTK * size * 0.78 - d) / 2) + 'px;top:' + (CY - lineH / 2 + base - xh / 2 - d / 2) + 'px';
+  WM.band = lineH / 2 + 8; WM.size = size;
+}
+// wordmark を、いまの時刻(R.tt)の姿にする。1 文字ずつ下から上がり、wipe では白い覆いと同じ縁で切り取る。
+function wordAt() {
+  const el = $('wm'); if (R.tt < 0 || R.rm) { el.classList.add('out'); return; }
+  el.classList.remove('out');
+  el.style.clipPath = R.tt > TT.wipe ? 'polygon(' + edgeX(0) + 'px 0px,' + (W + 1) + 'px 0px,' + (W + 1) + 'px ' + H + 'px,' + edgeX(H) + 'px ' + H + 'px)' : 'none';
+  const k = WM.dot ? 1 : 0;
+  WM.chars.forEach((e, i) => { e.style.transform = 'translateY(' + (105 * (1 - E.rise(clamp((R.tt - TT.word - (i + k) * TT.char) / TT.charIn, 0, 1)))).toFixed(2) + '%)'; });
+  if (WM.dot) $('wmDot').style.transform = 'scale(' + E.back(clamp((R.tt - TT.word) / TT.pop, 0, 1)).toFixed(3) + ')';
+}
+// ping を打つ場所。国ごとに 1 点(代表点から少しずらす)を候補にし、すでに選んだ点からいちばん遠い候補を順に取る。
+// こうすると、同じ国の旗は並ばず、点は画面にまばらに散る。互いに d px より近い点は取らない。
+function scatter(cam, d, rand) {
+  const cands = [];
+  for (const f of TFLAGS) {
+    for (let k = 0; k < 6; k++) { // 代表点のまわり ±2 度でずらす。モックの陸から外れたら引き直す
+      const x = MX(f.ll[0] + (rand() - 0.5) * 4), y = MY(f.ll[1] + (rand() - 0.5) * 4); if (!inLand(x, y)) continue;
+      const p = S(cam, x + Math.round(cam.x - x), y);
+      if (p[0] < 24 || p[0] > W - 24 || p[1] < 64 || p[1] > H - 64 || (p[1] > CY - WM.band && p[1] < CY + WM.band + 22)) break; // 画面の外か、wordmark とその下に立つ旗に重なる
+      cands.push({ x, y, p, cc: f.cc, on: false }); break;
+    }
+  }
+  const out = []; if (!cands.length) return out;
+  out.push(cands.splice(Math.floor(rand() * cands.length), 1)[0]);
+  while (out.length < TT.n && cands.length) {
+    let bi = -1, bd = d;
+    cands.forEach((c, i) => { const m = Math.min(...out.map((o) => Math.hypot(o.p[0] - c.p[0], o.p[1] - c.p[1]))); if (m >= bd) { bd = m; bi = i; } });
+    if (bi < 0) break; out.push(cands.splice(bi, 1)[0]);
+  }
+  return out;
+}
+// まず seed で決まった世界地図の位置で 9 個取れるか試す。取れなければ横の位置を選び直し、それでも足りなければ間隔を詰める。
+function planTitle() {
+  const r = rng(R.seed * 31 + 7), xs = [R.cam.x]; for (let i = 0; i < 11; i++) xs.push(r());
+  let best = null;
+  for (const d of [72, 60, 48]) {
+    for (const x of xs) { const pts = scatter(worldCam(x), d, rng(R.seed * 31 + 11)); if (!best || pts.length > best.pts.length) best = { pts, x, d }; if (pts.length >= TT.n) break; }
+    if (best.pts.length >= TT.n) break;
+  }
+  R.cam = worldCam(best.x); R.titleNote = 'ping ' + best.pts.length + ' 個、間隔 ' + best.d + ' px 以上、国 ' + best.pts.map((p) => p.cc).join(' ');
+  let t = TT.ping; best.pts.forEach((p, i) => { p.t = t; t += lerp(TT.gap0, TT.gap1, i / Math.max(1, TT.n - 2)); });
+  return best.pts;
+}
+// wipe の縁。少し傾いた線が左から右へ抜ける。縁の右が、まだ白い側。
+const SLANT = -0.2, edgeX = (y) => lerp(-90, W + 90, E.inout(clamp((R.tt - TT.wipe) / (TT.end - TT.wipe), 0, 1))) + (y - H / 2) * SLANT;
+function titleCover(c) {
+  c.save();
+  if (R.tt > TT.wipe) { c.beginPath(); c.moveTo(edgeX(0), 0); c.lineTo(W + 1, 0); c.lineTo(W + 1, H); c.lineTo(edgeX(H), H); c.closePath(); c.clip(); }
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H); c.restore();
+}
+// 国旗。4x3(16×12 px)に切りそろえ、点の 6 px 上に下端を合わせて立てる。wipe の縁が通ると縮んで消え、点だけが残る。
+const FLAG_W = 16, FLAG_H = 12, FLAG_UP = 6;
+function titleFlags(c) {
+  if (R.hc) return; // コントラストを上げる設定では出さない
+  for (const p of R.title) {
+    const a = (R.tt - p.t - TT.flag) / TT.pop, img = TFLAG_IMG[p.cc]; if (a <= 0 || !img.complete || !img.naturalWidth) continue;
+    const s = E.back(a) * (1 - E.exit(clamp((edgeX(p.p[1]) - p.p[0] + 24) / 48, 0, 1))); if (s <= 0.01) continue;
+    c.save(); c.translate(p.p[0], p.p[1] - FLAG_UP); c.scale(s, s);
+    const sw = Math.min(img.naturalWidth, img.naturalHeight * FLAG_W / FLAG_H); // 竿側(左)を残して 4x3 に切る
+    c.drawImage(img, 0, 0, sw, img.naturalHeight, -FLAG_W / 2, -FLAG_H, FLAG_W, FLAG_H);
+    c.lineWidth = 1; c.strokeStyle = 'rgba(27,25,22,0.45)'; c.strokeRect(-FLAG_W / 2 - 0.5, -FLAG_H - 0.5, FLAG_W + 1, FLAG_H + 1); c.restore();
+  }
+}
+
 /* ---------- 国旗(手で描いた大まかな絵。国コードで引く) ---------- */
 // dark はいちばん暗い色(上に載る文字との比の計算に使う)。ink は印(passport stamp)の色で、無ければ dark。
 const star = (cx, cy, r, attr) => '<path d="M' + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.4 : r; return (cx + q * Math.cos(a)).toFixed(3) + ' ' + (cy + q * Math.sin(a)).toFixed(3); }).join('L') + 'Z" ' + attr + '/>';
@@ -420,12 +527,12 @@ const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.9
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
 /* ---------- 国旗の見せ方(操作盤で切り替えて比べる) ---------- */
-// quad:    中央に地名が出ている間、その裏に扇(quadrant)で開く
+// 扇(地名の裏に 90 度で開く)は却下したので外した。既定は pole(旗を挿す)。
 // pole:    A 着地のフレームで、現在地の印の上に旗を揚げる。着地後も残る
 // country: B 世界地図の段階で、国の形を旗で塗る(描くのは draw の中)
 // iris:    C 現在地の印から、旗の入った円を開く
 // stamp:   D 地名の右上に印を押す
-const QUAD = { x: -24, y: 356, r: 380 }, FLAG_A_MAX = 0.34;
+const FLAG_A_MAX = 0.34;
 function buildFlag() {
   const el = $('fan'), sp = R.spawn, f = FLAGS[sp.cc], m = R.hc ? 'none' : R.flagMode; // コントラストを上げる設定のときは出さない
   el.className = ''; el.innerHTML = ''; R.fmode = m; R.flagNote = '';
@@ -434,10 +541,7 @@ function buildFlag() {
   const ink = rgb('#1B1916'), land = rgb('#F2EFE7'), dark = rgb(f.dark); let a = FLAG_A_MAX; while (a > 0.05 && ratio(ink, mix(land, dark, a)) < 4.5) a -= 0.01;
   const note = '(' + sp.cc + '): 不透明度 ' + a.toFixed(2) + '、地名との比 ' + ratio(ink, mix(land, dark, a)).toFixed(1) + ':1';
   el.style.setProperty('--fan-a', a.toFixed(2));
-  if (m === 'quad') { // 旗は竿側(左)を残して切り抜く。縁取り(fimbriation)は円弧と、下の半径
-    el.innerHTML = '<div class="quad"><div class="fill">' + flag('xMinYMid slice') + '</div><svg class="edge" width="390" height="844"><path d="M' + QUAD.x + ' ' + (QUAD.y - QUAD.r) + 'A' + QUAD.r + ' ' + QUAD.r + ' 0 0 1 ' + (QUAD.x + QUAD.r) + ' ' + QUAD.y + 'H' + QUAD.x + '" fill="none" stroke="rgba(27,25,22,0.4)" stroke-width="1"/></svg></div>';
-    R.flagNote = '国旗の扇' + note;
-  } else if (m === 'iris') { el.innerHTML = '<div class="iris"><div class="fill">' + flag('xMidYMid slice') + '</div><div class="edge"></div></div>'; R.flagNote = '国旗の円' + note; }
+  if (m === 'iris') { el.innerHTML = '<div class="iris"><div class="fill">' + flag('xMidYMid slice') + '</div><div class="edge"></div></div>'; R.flagNote = '国旗の円' + note; }
   else if (m === 'pole') { el.innerHTML = '<div class="pole"></div><div class="cloth">' + flag('none') + '</div>'; R.flagNote = '旗を揚げる(' + sp.cc + ')'; }
   else if (m === 'stamp') { el.innerHTML = '<div class="stamp" style="color:' + (f.ink || f.dark) + '"><b>' + sp.cc + '</b><span>1 日目</span></div>'; R.flagNote = '印を押す(' + sp.cc + ')'; }
   else if (m === 'country') R.flagNote = '国の形を旗で塗る(' + sp.cc + ')';
@@ -447,7 +551,7 @@ function flagAt(stage) {
   const el = $('fan'), m = R.fmode; if (!el.firstChild) return;
   const open = () => { void el.offsetWidth; el.classList.remove('shut'); el.classList.add('open'); log(R.flagNote); }, shut = () => { el.classList.remove('open'); el.classList.add('shut'); };
   if (stage === 'land' && m === 'pole') open();
-  if (stage === 'name' && (m === 'quad' || m === 'iris')) open();
+  if (stage === 'name' && m === 'iris') open();
   if (stage === 'name' && m === 'stamp') later(260, open);
   if (stage === 'card' && m !== 'pole') shut();
   if (stage === 'final') { if (m === 'pole') { if (!el.classList.contains('open')) open(); } else shut(); }
@@ -468,9 +572,57 @@ Object.keys(COUNTRY_LL).forEach((cc) => {
   polys.forEach((pl) => { pl.forEach((q, i) => (i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]))); path.closePath(); });
   COUNTRY[cc] = { polys, path, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   // canvas に描くために、旗の絵を画像にしておく。
-  const f = FLAGS[cc], img = new Image(); img.onload = () => { if (!R.raf && R.known) draw(); };
+  const f = FLAGS[cc], img = new Image(); img.onload = () => { if (!R.raf) draw(); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + f.vb[0] + ' ' + f.vb[1] + '" width="' + f.vb[0] * 40 + '" height="' + f.vb[1] * 40 + '" preserveAspectRatio="none">' + f.svg + '</svg>'); FLAG_IMG[cc] = img;
 });
+
+// title sequence の ping に立てる国旗(手で描いた大まかな絵。16×12 の 4x3)。1 か国に 1 本だけ立てる。
+// ll はその国の陸の中の代表点。スポーン地点の 6 か国は FLAGS の絵を使い、ほかはここで描く。
+// wordmark の帯は北緯 0〜40 度あたりを隠すので、代表点はなるべくその外(北か南)に置いてある。
+const v3 = (a, b, c) => '<rect width="16" height="12" fill="' + b + '"/><rect width="5.34" height="12" fill="' + a + '"/><rect x="10.66" width="5.34" height="12" fill="' + c + '"/>';
+const h3 = (a, b, c) => '<rect width="16" height="12" fill="' + b + '"/><rect width="16" height="4" fill="' + a + '"/><rect y="8" width="16" height="4" fill="' + c + '"/>';
+const TFLAGS = [
+  { cc: 'SE', ll: [15, 61] }, { cc: 'JP', ll: [142.8, 43.3] }, { cc: 'AR', ll: [-65, -35] }, { cc: 'KE', ll: [38, -2.5] }, { cc: 'US', ll: [-100, 44] }, { cc: 'NZ', ll: [171, -43.5] },
+  { cc: 'FR', ll: [2.5, 47], svg: v3('#0055A4', '#FFFFFF', '#EF4135') },
+  { cc: 'DE', ll: [10, 51], svg: h3('#000000', '#DD0000', '#FFCE00') },
+  { cc: 'IT', ll: [12.5, 43], svg: v3('#009246', '#FFFFFF', '#CE2B37') },
+  { cc: 'PL', ll: [19.5, 52], svg: '<rect width="16" height="12" fill="#DC143C"/><rect width="16" height="6" fill="#FFFFFF"/>' },
+  { cc: 'UA', ll: [31.5, 49], svg: '<rect width="16" height="12" fill="#FFD700"/><rect width="16" height="6" fill="#0057B7"/>' },
+  { cc: 'FI', ll: [26, 63], svg: '<rect width="16" height="12" fill="#FFFFFF"/><path d="M0 6H16M6 0V12" stroke="#003580" stroke-width="3"/>' },
+  { cc: 'IE', ll: [-8, 53], svg: v3('#169B62', '#FFFFFF', '#FF883E') },
+  { cc: 'ES', ll: [-3.7, 40], svg: '<rect width="16" height="12" fill="#AA151B"/><rect y="3" width="16" height="6" fill="#F1BF00"/>' },
+  { cc: 'RO', ll: [25, 46], svg: v3('#002B7F', '#FCD116', '#CE1126') },
+  { cc: 'NG', ll: [8, 9.5], svg: v3('#008751', '#FFFFFF', '#008751') },
+  { cc: 'ML', ll: [-2, 17], svg: v3('#14B53A', '#FCD116', '#CE1126') },
+  { cc: 'CI', ll: [-5.5, 7.5], svg: v3('#F77F00', '#FFFFFF', '#009E60') },
+  { cc: 'GA', ll: [11.7, -0.8], svg: h3('#009E60', '#FCD116', '#3A75C4') },
+  { cc: 'BW', ll: [24, -22], svg: '<rect width="16" height="12" fill="#6DA9D2"/><rect y="4.2" width="16" height="3.6" fill="#FFFFFF"/><rect y="4.8" width="16" height="2.4" fill="#000000"/>' },
+  { cc: 'MG', ll: [46.7, -19], svg: '<rect width="16" height="12" fill="#007E3A"/><rect width="16" height="6" fill="#FC3D32"/><rect width="5.34" height="12" fill="#FFFFFF"/>' },
+  { cc: 'AE', ll: [54, 23.5], svg: h3('#00732F', '#FFFFFF', '#000000') + '<rect width="4" height="12" fill="#FF0000"/>' },
+  { cc: 'RU', ll: [60, 58], svg: h3('#FFFFFF', '#0039A6', '#D52B1E') },
+  { cc: 'IN', ll: [78.5, 22], svg: h3('#FF9933', '#FFFFFF', '#138808') + '<circle cx="8" cy="6" r="1.5" fill="none" stroke="#000080" stroke-width="0.5"/>' },
+  { cc: 'BD', ll: [90, 24], svg: '<rect width="16" height="12" fill="#006A4E"/><circle cx="7.2" cy="6" r="3.2" fill="#F42A41"/>' },
+  { cc: 'TH', ll: [101, 15.5], svg: '<rect width="16" height="12" fill="#A51931"/><rect y="2" width="16" height="8" fill="#F4F5F8"/><rect y="4" width="16" height="4" fill="#2D2A4A"/>' },
+  { cc: 'VN', ll: [105.5, 21], svg: '<rect width="16" height="12" fill="#DA251D"/>' + star(8, 6.2, 3.2, 'fill="#FFFF00"') },
+  { cc: 'ID', ll: [114, -2.5], svg: '<rect width="16" height="12" fill="#FFFFFF"/><rect width="16" height="6" fill="#CE1126"/>' },
+  { cc: 'CN', ll: [126, 46], svg: '<rect width="16" height="12" fill="#DE2910"/>' + star(3.2, 3.2, 2, 'fill="#FFDE00"') + [[6.4, 1.2], [7.7, 2.4], [7.7, 4.3], [6.4, 5.5]].map((q) => star(q[0], q[1], 0.7, 'fill="#FFDE00"')).join('') },
+  { cc: 'AU', ll: [134, -25], svg: '<rect width="16" height="12" fill="#00008B"/><svg width="8" height="6" viewBox="0 0 10 5" preserveAspectRatio="none"><path d="M0 0L10 5M10 0L0 5" stroke="#FFFFFF" stroke-width="1"/><path d="M0 0L10 5M10 0L0 5" stroke="#CC142B" stroke-width="0.4"/><path d="M5 0V5M0 2.5H10" stroke="#FFFFFF" stroke-width="1.67"/><path d="M5 0V5M0 2.5H10" stroke="#CC142B" stroke-width="1"/></svg>' + [[4, 9, 1.5], [12, 2.4, 0.9], [10.2, 5.4, 0.9], [13.8, 4.8, 0.9], [12, 9.6, 0.9]].map((q) => star(q[0], q[1], q[2], 'fill="#FFFFFF"')).join('') },
+  { cc: 'NO', ll: [9, 61], svg: '<rect width="16" height="12" fill="#BA0C2F"/><path d="M0 6H16M6 0V12" stroke="#FFFFFF" stroke-width="4"/><path d="M0 6H16M6 0V12" stroke="#00205B" stroke-width="2"/>' },
+  { cc: 'IS', ll: [-18.5, 65], svg: '<rect width="16" height="12" fill="#02529C"/><path d="M0 6H16M6 0V12" stroke="#FFFFFF" stroke-width="4"/><path d="M0 6H16M6 0V12" stroke="#DC1E35" stroke-width="2"/>' },
+  { cc: 'TR', ll: [35, 40.5], svg: '<rect width="16" height="12" fill="#E30A17"/><circle cx="6" cy="6" r="3" fill="#FFFFFF"/><circle cx="6.8" cy="6" r="2.4" fill="#E30A17"/>' + star(9.6, 6, 1.3, 'fill="#FFFFFF"') },
+  { cc: 'KZ', ll: [67, 48], svg: '<rect width="16" height="12" fill="#00AFCA"/><circle cx="8" cy="5.6" r="2.4" fill="#FEC50C"/>' },
+  { cc: 'MN', ll: [103, 46.5], svg: v3('#C4272F', '#015197', '#C4272F') + '<circle cx="2.67" cy="6" r="1.2" fill="#F9CF02"/>' },
+  { cc: 'TZ', ll: [35, -6.5], svg: '<rect width="16" height="12" fill="#00A3DD"/><path d="M0 0H16L0 12Z" fill="#1EB53A"/><path d="M0 12L16 0" stroke="#FCD116" stroke-width="4.6"/><path d="M0 12L16 0" stroke="#000000" stroke-width="3"/>' },
+  { cc: 'CA', ll: [-105, 56], svg: '<rect width="16" height="12" fill="#FFFFFF"/><rect width="4" height="12" fill="#D80621"/><rect x="12" width="4" height="12" fill="#D80621"/><path d="M8 2.6L8.9 4.4L10 4L9.7 5.8L11.2 5.4L10.6 6.6L11 7L9 8.2L9.3 9H8.3V10.2H7.7V9H6.7L7 8.2L5 7L5.4 6.6L4.8 5.4L6.3 5.8L6 4L7.1 4.4Z" fill="#D80621"/>' },
+  { cc: 'BR', ll: [-52, -10], svg: '<rect width="16" height="12" fill="#009C3B"/><path d="M8 1.4L14.4 6L8 10.6L1.6 6Z" fill="#FFDF00"/><circle cx="8" cy="6" r="2.7" fill="#002776"/>' },
+  { cc: 'CO', ll: [-73, 4], svg: '<rect width="16" height="12" fill="#CE1126"/><rect width="16" height="9" fill="#003893"/><rect width="16" height="6" fill="#FCD116"/>' },
+  { cc: 'PE', ll: [-75, -10], svg: v3('#D91023', '#FFFFFF', '#D91023') },
+  { cc: 'BO', ll: [-65, -17], svg: h3('#D52B1E', '#F9E300', '#007934') },
+  { cc: 'CL', ll: [-71, -33], svg: '<rect width="16" height="12" fill="#D52B1E"/><rect width="16" height="6" fill="#FFFFFF"/><rect width="5.34" height="6" fill="#0039A6"/>' + star(2.67, 3.1, 1.8, 'fill="#FFFFFF"') }
+];
+// title sequence の国旗の画像。FLAGS にある国はその絵を、ほかは TFLAGS の絵を使う。
+const TFLAG_IMG = {};
+TFLAGS.forEach((f) => { if (FLAG_IMG[f.cc]) { TFLAG_IMG[f.cc] = FLAG_IMG[f.cc]; return; } const img = new Image(); img.onload = () => { if (!R.raf) draw(); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12" width="160" height="120">' + f.svg + '</svg>'); TFLAG_IMG[f.cc] = img; });
 
 /* ---------- 着地後の画面(index.html の街路の段。1 日目、まだ歩いていない状態) ---------- */
 const I = { flag: 'M6 21 V4 L18 8 L6 12', arrow: 'M12 20 V4 M6 10 L12 4 L18 10', eye: 'M2 12 C5 6.5 8.5 4.5 12 4.5 S19 6.5 22 12 C19 17.5 15.5 19.5 12 19.5 S5 17.5 2 12 Z', up: 'M5 15 L12 8 L19 15', close: 'M6 6 L18 18 M18 6 L6 18' };
@@ -520,8 +672,9 @@ const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); retu
 const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { /* file:// で保存できない環境でも動かす */ } };
 
 /* ---------- 進行 ---------- */
-// phase: wait(応答待ち) / fail / fly(飛行中) / landed(着地後の stagger 中) / done
-const R = { phase: 'idle', cam: worldCam(0.5), blips: [], known: false, tf: 0, landAge: -1, clock: 0, timers: [], ts: 1 };
+// phase: title(初回だけ) / wait(応答待ち) / fail / fly(飛行中) / landed(着地後の stagger 中) / done
+// tt: title sequence の時刻(ms)。流れていないときは -1。 dk: 世界の流れの速さの倍率(0〜1)
+const R = { phase: 'idle', cam: worldCam(0.5), blips: [], known: false, tf: 0, landAge: -1, clock: 0, timers: [], ts: 1, tt: -1, title: [], dk: 1 };
 const later = (ms, fn) => { R.timers.push(setTimeout(fn, ms * R.ts)); };
 function log(msg) { const li = document.createElement('li'), t = ((performance.now() - R.logT0) / 1000).toFixed(1); li.innerHTML = '<span>' + t + '</span><span></span>'; li.lastChild.textContent = msg; $('log').appendChild(li); $('log').scrollTop = 1e6; }
 function haptic() { if (navigator.vibrate) navigator.vibrate(12); const d = $('hapticDot'); d.classList.add('on'); setTimeout(() => d.classList.remove('on'), 60); }
@@ -532,15 +685,15 @@ function setWait(kind) {
   w.classList.toggle('in', !!kind);
 }
 function reset() {
-  R.timers.forEach(clearTimeout); R.timers = []; R.blips = []; R.known = false; R.tf = 0; R.landAge = -1; R.phase = 'idle'; R.failed = false;
-  const ph = $('phone'); ph.classList.remove('now'); $('chrome').innerHTML = ''; $('chrome').inert = true; setWait(null);
+  R.timers.forEach(clearTimeout); R.timers = []; R.blips = []; R.known = false; R.tf = 0; R.landAge = -1; R.phase = 'idle'; R.failed = false; R.tt = -1; R.title = []; R.dk = 1; R.drift0 = -1e9; R.wait0 = -1e9;
+  const ph = $('phone'); ph.classList.remove('now', 'ttl'); cv.setAttribute('aria-label', '地図'); $('chrome').innerHTML = ''; $('chrome').inert = true; setWait(null);
   const hero = $('hero'), n = $('heroName'); hero.style.display = ''; hero.classList.remove('in'); n.classList.remove('fly'); n.style.transform = ''; $('heroCountry').style.opacity = '';
   $('fan').className = ''; $('fan').innerHTML = ''; $('log').innerHTML = ''; R.logT0 = performance.now(); ghost.style.transition = 'none'; ghost.style.opacity = 0;
 }
 // 起動。保存の有無で 3 通りに分かれる。
 function boot(forceSeed) {
   reset();
-  R.rm = $('rm').checked; R.north = $('north').checked; R.flagMode = document.querySelector('input[name=flag]:checked').value; R.hc = $('hc').checked; R.ts = $('slow').checked ? 4 : 1; R.net = document.querySelector('input[name=net]:checked').value;
+  R.rm = $('rm').checked; R.north = $('north').checked; R.flagMode = document.querySelector('input[name=flag]:checked').value; R.hc = $('hc').checked; R.ts = $('slow').checked ? 4 : 1; R.net = document.querySelector('input[name=net]:checked').value; R.wm = document.querySelector('input[name=wm]:checked').value;
   $('phone').classList.toggle('rm', R.rm); $('phone').style.setProperty('--ts', R.ts);
   let saved = load();
   if (forceSeed != null) { saved = { seed: forceSeed }; store(saved); log('seed ' + forceSeed + ' を指定して再生'); }
@@ -552,8 +705,26 @@ function boot(forceSeed) {
     log('着地済みの保存がある。動きは流さない'); draw(); return;
   }
   if (saved.id != null) { log('結果は保存済み(' + R.spawn.name + ')。待たずに飛ぶ'); found(false, true); }
-  else { R.phase = 'wait'; R.t0 = performance.now(); R.nextBlip = R.t0 + 300; R.count = 0; setWait('wait'); log('待ちの相。POST /spawn(seed ' + R.seed + ')'); }
+  else { // 応答待ち。POST /spawn は最初のフレームで送る。title sequence は、まだ見ていないときだけ流す
+    R.t0 = performance.now(); R.count = 0;
+    if (saved.titled) { log('待ちの相。POST /spawn(seed ' + R.seed + ')'); enterWait(false); }
+    else {
+      R.phase = 'title'; R.tt = 0; R.tt0 = R.t0; buildWord(); R.title = planTitle(); $('phone').classList.add('ttl'); cv.setAttribute('aria-label', WORD);
+      log('title sequence(wordmark ' + R.wm + ')。白い画面で POST /spawn(seed ' + R.seed + ')'); log(R.titleNote);
+      if (R.rm) { draw(); log('動きを減らす設定: 白から世界地図へのクロスフェードに替える'); ghostFade(480, () => enterWait(true)); }
+    }
+  }
   kick();
+}
+// 待ちの相へ入る。title sequence から来たときは、見たことを保存し、世界の流れを 0 から加速させる。
+function enterWait(fromTitle) {
+  const n = performance.now(); R.phase = 'wait'; R.tt = -1; R.nextBlip = n + 300;
+  $('phone').classList.remove('ttl'); cv.setAttribute('aria-label', '地図');
+  if (!fromTitle) { setWait('wait'); return; }
+  store({ seed: R.seed, titled: true }); R.drift0 = R.rm ? -1e9 : n; R.dk = R.rm ? 1 : 0; R.wait0 = n;
+  // 応答がもう届いているなら、待ちの札は出さず、1 拍だけ世界を見せてから飛ぶ(札が一瞬だけ出て消えるのを避ける)
+  if (R.net !== 'fail' && n - R.t0 > NET[R.net]) log('応答は title sequence の間に届いていた。1 拍だけ待ちを見せる');
+  else { setWait('wait'); log('待ちの相'); }
 }
 // 応答が来た。結果を保存してから飛ぶ。
 function found(drift, resumed) {
@@ -576,20 +747,28 @@ function land(skipped) {
   later(AFTER.done, () => { R.phase = 'done'; $('chrome').inert = false; });
 }
 // いまの絵を上に残したまま下を描き替え、上をフェードで消す。reduced motion と、押して飛ばすときに使う。
-function crossfade(ms, then) {
+function ghostFade(ms, change, then) {
   const g = ghost.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0);
-  ghost.style.transition = 'none'; ghost.style.opacity = 1; R.cam = R.fl.st; R.tf = 1e9; draw(); void ghost.offsetWidth;
-  ghost.style.transition = 'opacity ' + ms + 'ms ease-out'; ghost.style.opacity = 0; R.timers.push(setTimeout(then, ms));
+  ghost.style.transition = 'none'; ghost.style.opacity = 1; change(); draw(); void ghost.offsetWidth;
+  ghost.style.transition = 'opacity ' + ms + 'ms ease-out'; ghost.style.opacity = 0; if (then) R.timers.push(setTimeout(then, ms));
 }
-// 押したら、どの時点からでも着地後の状態へ。
+const crossfade = (ms, then) => ghostFade(ms, () => { R.cam = R.fl.st; R.tf = 1e9; }, then);
+// 押したら、title sequence からは待ちの相へ、飛行と着地後の stagger からは着地後の状態へ。
 function skip() {
-  if (R.phase === 'fly' && !R.rm) { R.phase = 'skipping'; crossfade(240, () => land(true)); }
+  if (R.phase === 'title') { if (!R.rm) { log('押されたので、待ちの相へ飛ぶ'); ghostFade(240, () => enterWait(true)); } }
+  else if (R.phase === 'fly' && !R.rm) { R.phase = 'skipping'; crossfade(240, () => land(true)); }
   else if (R.phase === 'landed') { R.timers.forEach(clearTimeout); R.timers = []; $('phone').classList.add('now'); chromeAll(); R.phase = 'done'; log('押されたので、残りを省く'); }
 }
 function frame() {
   const n = performance.now(), dt = Math.min(50, n - (R.last || n)); R.last = n; R.clock = n;
-  if (R.phase === 'wait' || R.phase === 'fail') {
-    if (!R.rm) R.cam.x = (R.cam.x + DRIFT * dt / 1000 / R.cam.w) % 1; // 世界がゆっくり流れる
+  if (R.phase === 'title' && !R.rm) {
+    R.tt = (n - R.tt0) / R.ts;
+    for (const p of R.title) if (!p.on && R.tt >= p.t) { p.on = true; R.count++; R.blips.push({ x: p.x, y: p.y, born: n }); } // ping。ここからずっと blip として残る
+    if (R.tt >= TT.word && !R.worded) { R.worded = true; log('wordmark'); }
+    if (R.tt >= TT.end) enterWait(true);
+  } else if (R.phase === 'wait' || R.phase === 'fail') {
+    R.dk = sstep(0, RAMP, n - R.drift0);
+    if (!R.rm) R.cam.x = (R.cam.x + DRIFT * R.dk * dt / 1000 / R.cam.w) % 1; // 世界がゆっくり流れる
     if (R.phase === 'wait') {
       const el = n - R.t0;
       if (n >= R.nextBlip) { // 候補点を球面一様に引く。海の上か、風景のない場所として捨てられた点
@@ -598,7 +777,7 @@ function frame() {
       }
       if (el > WAIT_LONG && !R.long) { R.long = true; setWait('long'); log('10 秒を超えた。文言を変える'); }
       if (R.net === 'fail' && !R.failed && el > NET.fail) { R.failed = true; R.phase = 'fail'; setWait('fail'); log('失敗。捨てた候補 ' + R.count + ' か所。やり直しのボタンを出す'); }
-      else if (el > (R.net === 'fail' ? (R.failed ? NET.fast : Infinity) : NET[R.net])) { log('捨てた候補 ' + R.count + ' か所'); found(true); } // 「1 回目は失敗する」は、やり直すと通る
+      else if (el > (R.net === 'fail' ? (R.failed ? NET.fast : Infinity) : NET[R.net]) && n - R.wait0 >= BEAT) { log('捨てた候補 ' + R.count + ' か所'); found(true); } // 「1 回目は失敗する」は、やり直すと通る
     }
   } else if (R.phase === 'fly' && !R.rm) {
     R.tf = (n - R.f0) / R.ts; R.cam = camAt(R.tf);
@@ -619,14 +798,14 @@ const q = new URLSearchParams(location.search);
 $('rm').checked = q.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; $('north').checked = q.get('north') === '1'; $('slow').checked = q.get('slow') === '1'; $('hc').checked = q.get('hc') === '1' || matchMedia('(prefers-contrast: more)').matches;
 // URL の値は selector に埋め込まず、選択肢と突き合わせる(引用符の入った値で selector が壊れないように)。
 const pick = (name, value, fallback) => { const all = [...document.querySelectorAll('input[name=' + name + ']')]; (all.find((e) => e.value === value) || all.find((e) => e.value === fallback)).checked = true; };
-pick('net', q.get('net'), 'normal'); pick('flag', q.get('flag'), 'quad');
-const again = (seed) => { store(null); R.long = false; boot(seed); };
+pick('net', q.get('net'), 'normal'); pick('flag', q.get('flag'), 'pole'); pick('wm', q.get('wm'), 'a');
+const again = (seed) => { store(null); R.long = false; R.worded = false; boot(seed); };
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-d]'); if (!b) return;
   if (b.dataset.d === 'play') again(Math.abs(parseInt($('seed').value, 10)) || 0);
   if (b.dataset.d === 'reroll') again(Math.floor(Math.random() * 100000));
   if (b.dataset.d === 'reopen') { // 保存を残したまま開き直す。seed の指定は外す
-    const p = new URLSearchParams(); p.set('net', document.querySelector('input[name=net]:checked').value); p.set('flag', document.querySelector('input[name=flag]:checked').value);
+    const p = new URLSearchParams(); p.set('net', document.querySelector('input[name=net]:checked').value); p.set('flag', document.querySelector('input[name=flag]:checked').value); p.set('wm', document.querySelector('input[name=wm]:checked').value);
     if ($('rm').checked) p.set('rm', '1'); if ($('north').checked) p.set('north', '1'); if ($('slow').checked) p.set('slow', '1'); if ($('hc').checked) p.set('hc', '1');
     location.search = p.toString();
   }
@@ -640,7 +819,10 @@ const shot = q.get('s');
 if (shot) { // 止めた状態で開く(画像を撮るとき用)
   document.body.classList.add('shot'); reset(); $('phone').classList.add('now');
   R.rm = false; R.north = q.get('north') === '1'; R.hc = q.get('hc') === '1'; R.flagMode = document.querySelector('input[name=flag]:checked').value; R.seed = +(q.get('seed') || 0); R.spawn = SPAWNS[R.seed % SPAWNS.length]; R.rand = rng(R.seed); R.cam = worldCam(q.get('x') ? +q.get('x') : R.rand()); R.clock = 1e6;
-  if (shot === 'wait' || shot === 'slow' || shot === 'fail') {
+  if (/^t\d+$/.test(shot)) { // title sequence の途中
+    R.wm = document.querySelector('input[name=wm]:checked').value; buildWord(); R.title = planTitle(); R.tt = +shot.slice(1); $('phone').classList.add('ttl');
+    for (const p of R.title) if (R.tt >= p.t) R.blips.push({ x: p.x, y: p.y, born: 1e6 - (R.tt - p.t) });
+  } else if (shot === 'wait' || shot === 'slow' || shot === 'fail') {
     for (let i = 0; i < 40; i++) { const lon = R.rand() * 360 - 180, lat = Math.asin(2 * R.rand() - 1) * 180 / Math.PI; R.blips.push({ x: MX(lon), y: MY(lat), born: 1e6 - i * 330 }); }
     setWait(shot === 'slow' ? 'long' : shot);
   } else {
