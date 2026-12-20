@@ -13,11 +13,14 @@ func TestRoutes(t *testing.T) {
 		want   int
 	}{
 		{http.MethodGet, "/healthz", http.StatusOK},
-		{http.MethodPost, "/journey", http.StatusNotImplemented},
+		{http.MethodPost, "/spawn", http.StatusNotImplemented},
+		{http.MethodPost, "/legs", http.StatusNotImplemented},
 		{http.MethodPost, "/pois", http.StatusNotImplemented},
 		{http.MethodGet, "/streetview", http.StatusNotImplemented},
 		{http.MethodGet, "/region", http.StatusNotImplemented},
-		{http.MethodGet, "/journey", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/spawn", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/legs", http.StatusMethodNotAllowed},
+		{http.MethodPost, "/journey", http.StatusNotFound},
 		{http.MethodGet, "/graph", http.StatusNotFound},
 		{http.MethodGet, "/unknown", http.StatusNotFound},
 	}
