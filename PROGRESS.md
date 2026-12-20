@@ -19,6 +19,7 @@
 - [x] 設計の見直しを文書とモックに反映する(2026-12-20: 1 本の道と宿場、歩数、地図の 3 段)
 - [x] 初回起動の動きのモック(2026-12-20: title sequence、attract mode と「スポーンする」、飛行、着地。`docs/mock/spawn.html`)
 - [x] 2 本のモックを通しでつなぐ(2026-12-20: `docs/mock/index.html?flow=1`。スポーン → 着地 → 1 日目 → 歩く → 宿場に着く → 次の宿場を選ぶ)
+- [x] モックを Flutter でなぞる spike(2026-12-20: `app/lib/mock/`。捨てコード。分かったことは [app/lib/mock/README.md](app/lib/mock/README.md))
 - [ ] サーバーの雛形のエンドポイントを新しい設計に合わせる(`POST /journey` を外し、`POST /spawn` と `POST /legs` を置く)
 - [ ] Xcode で署名チームを選び、HealthKit の capability を足す(雛形には `health` と、Info.plist の利用目的の文が入っている)
 - [ ] Google Cloud プロジェクトを作り、Street View Static API のキーを発行する(API の制限を付け、有料 SKU のクォータに上限を置く)
@@ -109,6 +110,7 @@ leg を作る中心の部品で、構成と費用を左右するので先に決�
 モック([docs/mock/](docs/mock/README.md))を土台にする。通しの流れは `docs/mock/index.html?flow=1` で確かめられる。
 
 - [ ] 初回起動の画面(title sequence → 「スポーンする」を押す → 飛行 → 着地 → スポーン地点の札と旗)。動きの手本は `docs/mock/spawn.html`。着地後は、そのまま 1 日目の街路の段になる
+- [ ] spike(`app/lib/mock/`)で分かった難所を踏まえて、本体に書き直す。書き直したら spike は消す
 - [ ] 地図タイルの配信元を決める(Protomaps の自前ホスティング / MapTiler / Stadia Maps)(未定)
 - [ ] 街路の段: 現在地を中央に置き、今の leg の進んだ部分と残りを描く
 - [ ] 区間の段: 前の宿場から次の宿場までが入る表示
