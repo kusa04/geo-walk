@@ -8,14 +8,14 @@
   初回起動で 1 回だけ流れる、スポーンの動きの試作。ブラウザでそのまま開くと動く。
   地形、場所の名前、距離は作り物。tokens と着地後の画面は index.html(thru-hike 版)の街路の段に合わせている。
 
-  流れ: title sequence(白 → ping と国旗 → wordmark → wipe。初回の 1 回だけ) → 待ち(indeterminate) → 応答 → 溜め → 世界 → 区間 → 街路(determinate) → 着地 → 地名 → 上の札 → タブバー
+  流れ: title sequence(白 → ping と国旗 → wordmark → wipe。初回の 1 回だけ) → attract mode(世界が流れ続け、「スポーンする」を押すまで待つ) → 待ち(indeterminate) → 応答 → 溜め → 世界 → 区間 → 街路(determinate) → 着地 → 地名 → 上の札 → タブバー
   開き方: spawn.html?seed=7        seed を指定して最初から再生する(開発用の入口)
           spawn.html?net=slow      応答の速さ(fast / normal / slow / fail)
           spawn.html?rm=1          動きを減らす設定のときの見え方
           spawn.html?flag=<名前>   国旗の見せ方(pole / country / iris / stamp / none。既定は pole)
           spawn.html?wm=<名前>     wordmark の案(a 太さ 700 / b 太さの対比 / c 点との lockup)
           spawn.html?hc=1          コントラストを上げる設定のときの見え方(国旗を出さない)
-          spawn.html?s=<名前>      止めた状態で開く(wait / slow / fail / leg / stop / name / done / f<ミリ秒> / t<title sequence のミリ秒>)
+          spawn.html?s=<名前>      止めた状態で開く(attract / wait / slow / fail / leg / stop / name / done / f<ミリ秒> / t<title sequence のミリ秒>)
 -->
 <style>
 html{-webkit-tap-highlight-color:transparent}
@@ -68,6 +68,13 @@ body.shot #phone{border-radius:0;box-shadow:none}
 #wait{left:16px;right:16px;bottom:32px;padding:16px;border-radius:20px;gap:12px;opacity:0;transform:translateY(12px);transition:opacity 200ms ease-out,transform 320ms cubic-bezier(0.32,0.72,0,1);pointer-events:none}
 #wait.in{opacity:1;transform:none;pointer-events:auto}
 #phone.rm #wait{transform:none}
+/* attract mode の call to action。待ちの札と同じ位置に、同じ rise で出す */
+#cta{left:16px;right:16px;bottom:32px;gap:12px;align-items:stretch;opacity:0;transform:translateY(12px);transition:opacity 200ms ease-out,transform 320ms cubic-bezier(0.32,0.72,0,1);pointer-events:none}
+#cta.in{opacity:1;transform:none;pointer-events:auto}
+#phone.rm #cta{transform:none}
+#phone.now #cta{transition:none}
+#ctaNote{text-align:center;font-size:13px;font-weight:600}
+#spawnBtn{height:52px;border-radius:26px;background:var(--btn-bg);color:var(--btn-fg);font-size:17px;font-weight:600;box-shadow:var(--shadow)}
 #retry{flex:none;height:44px;padding:0 20px;border-radius:22px;background:var(--btn-bg);color:var(--btn-fg);font-size:15px;font-weight:600}
 
 /* 着地で中央に出す地名。このあと「スポーン地点」の札の中へ収まる(hero) */
@@ -129,6 +136,7 @@ body.shot #demo{display:none}
   <div id="fan" aria-hidden="true"></div>
   <div id="chrome" inert></div>
   <div id="hero" class="abs col" aria-hidden="true"><span id="heroCountry" class="hud"></span><span id="heroName" class="d hud"></span></div>
+  <div id="cta" class="abs col"><div id="ctaNote" class="hud">世界のどこかへ。1 回きりです。</div><button id="spawnBtn" disabled>スポーンする</button></div>
   <div id="wait" class="abs glass row" role="status" aria-live="polite">
     <div class="col" style="flex:1;gap:4px;min-width:0"><div id="waitTitle" style="font-size:17px;font-weight:600"></div><div id="waitSub" class="sec" style="line-height:1.5"></div></div>
     <button id="retry" hidden>やり直す</button>
@@ -138,13 +146,13 @@ body.shot #demo{display:none}
 <div id="demo">
   <h1>title sequence とスポーンの camera flight</h1>
   <p>初回起動で 1 回だけ流れる動きの試作。地形と場所は作り物。ここから下の操作は、アプリの画面の一部ではない。</p>
-  <p>title sequence の間に画面を押すと、待ちの相へ飛ぶ。飛んでいる間に押すと、着地後の状態へ飛ぶ(Esc でも同じ)。</p>
+  <p>title sequence の間に画面を押すと、attract mode へ飛ぶ。飛んでいる間に押すと、着地後の状態へ飛ぶ(Esc でも同じ)。attract mode では、「スポーンする」以外を押しても何も起きない。</p>
   <p>title sequence は初回の 1 回だけ。もう一度見るには「最初から」のどちらかを押す。</p>
   <label>seed <input id="seed" type="text" inputmode="numeric" aria-label="seed"></label>
   <button data-d="play">この seed で最初から</button>
   <button class="ghost" data-d="reroll">seed を引き直して最初から</button>
   <button class="ghost" data-d="reopen">アプリを開き直す(保存は残す)</button>
-  <fieldset><legend>POST /spawn の応答</legend>
+  <fieldset><legend>POST /spawn の応答(「スポーンする」を押してから)</legend>
     <label><input type="radio" name="net" value="fast"> 速い(1.6 秒)</label>
     <label><input type="radio" name="net" value="normal"> ふつう(4.2 秒)</label>
     <label><input type="radio" name="net" value="slow"> 遅い(13.5 秒。10 秒で文言が変わる)</label>
@@ -309,14 +317,15 @@ const WAIT_LONG = 10000, DRIFT = 9;            // 10 秒で文言を変える / 
 const NET = { fast: 1600, normal: 4200, slow: 13500, fail: 3500 };
 const E = { inout: bez(0.65, 0, 0.35, 1), pan: bez(0.3, 0.6, 0.2, 1), land: bez(0.3, 0.2, 0.1, 1), ant: bez(0.4, 0, 0.2, 1) };
 const turn = (u) => sstep(0.3, 0.95, u);
-// title sequence の拍(ms)。ping を n 個(間隔は gap0 から gap1 へ詰まっていく。平均 110) → 各 ping の flag あとに国旗 → wordmark(1 文字ずつ char ずらし) → wipe。end で待ちの相へ渡す。
+// ここまでの T・AFTER・WAIT_LONG・DRIFT・NET・E は、スポーンの動きで決めた値(design token)。title sequence や attract mode を直すときも、ここは変えない。
+// title sequence の拍(ms)。ping を n 個(間隔は gap0 から gap1 へ詰まっていく。平均 110) → 各 ping の flag あとに国旗 → wordmark(1 文字ずつ char ずらし) → wipe。end で attract mode へ渡す。
 const TT = { ping: 200, gap0: 140, gap1: 80, n: 9, flag: 120, pop: 240, word: 1400, char: 30, charIn: 360, wipe: 2300, end: 2800 };
-const RAMP = 800, BEAT = 600;                  // 世界の流れが 0 から DRIFT まで加速する長さ / 応答が先に届いていたときに待ちを見せる 1 拍
+const CTA_BEAT = 400;                          // wipe が終わってから「スポーンする」を出すまでの 1 拍
 E.back = bez(0.175, 0.885, 0.32, 1.275);       // 1 回だけ行き過ぎて戻る(overshoot)
 E.rise = bez(0.32, 0.72, 0, 1); E.exit = bez(0.4, 0, 1, 1);
 
 function planFlight(cam0, drift) {
-  const sp = R.spawn, v = drift ? DRIFT * R.dk / 1000 / cam0.w : 0;
+  const sp = R.spawn, v = drift ? DRIFT / 1000 / cam0.w : 0;
   const c1 = { ...cam0, x: cam0.x + v * T.ping / 2 }, a1 = { ...c1, w: c1.w * Math.pow(2, -0.2) };
   const leg = legCam(sp), k = Math.round(a1.x - leg.x); leg.x += k;        // 経度は近い側へ回る
   const st = streetCam(sp, R.north); st.x += k;
@@ -672,9 +681,9 @@ const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); retu
 const store = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch (e) { /* file:// で保存できない環境でも動かす */ } };
 
 /* ---------- 進行 ---------- */
-// phase: title(初回だけ) / wait(応答待ち) / fail / fly(飛行中) / landed(着地後の stagger 中) / done
-// tt: title sequence の時刻(ms)。流れていないときは -1。 dk: 世界の流れの速さの倍率(0〜1)
-const R = { phase: 'idle', cam: worldCam(0.5), blips: [], known: false, tf: 0, landAge: -1, clock: 0, timers: [], ts: 1, tt: -1, title: [], dk: 1 };
+// phase: title(初回だけ) / attract(「スポーンする」を押すまで) / wait(応答待ち) / fail / fly(飛行中) / landed(着地後の stagger 中) / done
+// tt: title sequence の時刻(ms)。流れていないときは -1。
+const R = { phase: 'idle', cam: worldCam(0.5), blips: [], known: false, tf: 0, landAge: -1, clock: 0, timers: [], ts: 1, tt: -1, title: [] };
 const later = (ms, fn) => { R.timers.push(setTimeout(fn, ms * R.ts)); };
 function log(msg) { const li = document.createElement('li'), t = ((performance.now() - R.logT0) / 1000).toFixed(1); li.innerHTML = '<span>' + t + '</span><span></span>'; li.lastChild.textContent = msg; $('log').appendChild(li); $('log').scrollTop = 1e6; }
 function haptic() { if (navigator.vibrate) navigator.vibrate(12); const d = $('hapticDot'); d.classList.add('on'); setTimeout(() => d.classList.remove('on'), 60); }
@@ -685,8 +694,8 @@ function setWait(kind) {
   w.classList.toggle('in', !!kind);
 }
 function reset() {
-  R.timers.forEach(clearTimeout); R.timers = []; R.blips = []; R.known = false; R.tf = 0; R.landAge = -1; R.phase = 'idle'; R.failed = false; R.tt = -1; R.title = []; R.dk = 1; R.drift0 = -1e9; R.wait0 = -1e9;
-  const ph = $('phone'); ph.classList.remove('now', 'ttl'); cv.setAttribute('aria-label', '地図'); $('chrome').innerHTML = ''; $('chrome').inert = true; setWait(null);
+  R.timers.forEach(clearTimeout); R.timers = []; R.blips = []; R.known = false; R.tf = 0; R.landAge = -1; R.phase = 'idle'; R.failed = false; R.tt = -1; R.title = []; R.count = 0;
+  const ph = $('phone'); ph.classList.remove('now', 'ttl'); cv.setAttribute('aria-label', '地図'); $('chrome').innerHTML = ''; $('chrome').inert = true; setWait(null); $('cta').classList.remove('in'); $('spawnBtn').disabled = true;
   const hero = $('hero'), n = $('heroName'); hero.style.display = ''; hero.classList.remove('in'); n.classList.remove('fly'); n.style.transform = ''; $('heroCountry').style.opacity = '';
   $('fan').className = ''; $('fan').innerHTML = ''; $('log').innerHTML = ''; R.logT0 = performance.now(); ghost.style.transition = 'none'; ghost.style.opacity = 0;
 }
@@ -705,26 +714,28 @@ function boot(forceSeed) {
     log('着地済みの保存がある。動きは流さない'); draw(); return;
   }
   if (saved.id != null) { log('結果は保存済み(' + R.spawn.name + ')。待たずに飛ぶ'); found(false, true); }
-  else { // 応答待ち。POST /spawn は最初のフレームで送る。title sequence は、まだ見ていないときだけ流す
-    R.t0 = performance.now(); R.count = 0;
-    if (saved.titled) { log('待ちの相。POST /spawn(seed ' + R.seed + ')'); enterWait(false); }
-    else {
-      R.phase = 'title'; R.tt = 0; R.tt0 = R.t0; buildWord(); R.title = planTitle(); $('phone').classList.add('ttl'); cv.setAttribute('aria-label', WORD);
-      log('title sequence(wordmark ' + R.wm + ')。白い画面で POST /spawn(seed ' + R.seed + ')'); log(R.titleNote);
-      if (R.rm) { draw(); log('動きを減らす設定: 白から世界地図へのクロスフェードに替える'); ghostFade(480, () => enterWait(true)); }
-    }
+  else if (saved.titled) { log('title sequence は見た保存がある。attract mode から始める'); enterAttract(false); } // 押さずに閉じたあとの起動
+  else { // 初回。POST /spawn はまだ送らない。「スポーンする」が押されてから送る
+    R.phase = 'title'; R.tt = 0; R.tt0 = performance.now(); buildWord(); R.title = planTitle(); $('phone').classList.add('ttl'); cv.setAttribute('aria-label', WORD);
+    log('title sequence(wordmark ' + R.wm + ')'); log(R.titleNote);
+    if (R.rm) { draw(); log('動きを減らす設定: 白から世界地図へのクロスフェードに替える'); ghostFade(480, () => enterAttract(true)); }
   }
   kick();
 }
-// 待ちの相へ入る。title sequence から来たときは、見たことを保存し、世界の流れを 0 から加速させる。
-function enterWait(fromTitle) {
-  const n = performance.now(); R.phase = 'wait'; R.tt = -1; R.nextBlip = n + 300;
-  $('phone').classList.remove('ttl'); cv.setAttribute('aria-label', '地図');
-  if (!fromTitle) { setWait('wait'); return; }
-  store({ seed: R.seed, titled: true }); R.drift0 = R.rm ? -1e9 : n; R.dk = R.rm ? 1 : 0; R.wait0 = n;
-  // 応答がもう届いているなら、待ちの札は出さず、1 拍だけ世界を見せてから飛ぶ(札が一瞬だけ出て消えるのを避ける)
-  if (R.net !== 'fail' && n - R.t0 > NET[R.net]) log('応答は title sequence の間に届いていた。1 拍だけ待ちを見せる');
-  else { setWait('wait'); log('待ちの相'); }
+// attract mode へ入る。世界が流れ続けるだけで、通信はしない。候補点も瞬かせない(まだ探していないので)。
+// title sequence から来たときは、見たことを保存し、1 拍おいて「スポーンする」を出す。
+function enterAttract(fromTitle) {
+  R.phase = 'attract'; R.tt = -1; $('phone').classList.remove('ttl'); cv.setAttribute('aria-label', '地図');
+  if (fromTitle) store({ seed: R.seed, titled: true });
+  log('attract mode。押されるまで待つ');
+  later(fromTitle && !R.rm ? CTA_BEAT : 0, () => { if (R.phase !== 'attract') return; $('spawnBtn').disabled = false; $('cta').classList.add('in'); log('「スポーンする」を出す'); });
+}
+// 「スポーンする」が押された。ここで POST /spawn を送り、待ちの相へ入る。待ちの長さはここから数える。
+function press() {
+  if (R.phase !== 'attract') return; // 2 度押しは効かない。同じ seed の再送は同じ場所を返す想定
+  $('spawnBtn').disabled = true; $('cta').classList.remove('in');
+  R.phase = 'wait'; R.t0 = performance.now(); R.count = 0; R.long = false; R.nextBlip = R.t0 + 300; setWait('wait');
+  log('押された。待ちの相。POST /spawn(seed ' + R.seed + ')');
 }
 // 応答が来た。結果を保存してから飛ぶ。
 function found(drift, resumed) {
@@ -753,9 +764,9 @@ function ghostFade(ms, change, then) {
   ghost.style.transition = 'opacity ' + ms + 'ms ease-out'; ghost.style.opacity = 0; if (then) R.timers.push(setTimeout(then, ms));
 }
 const crossfade = (ms, then) => ghostFade(ms, () => { R.cam = R.fl.st; R.tf = 1e9; }, then);
-// 押したら、title sequence からは待ちの相へ、飛行と着地後の stagger からは着地後の状態へ。
+// 押したら、title sequence からは attract mode へ、飛行と着地後の stagger からは着地後の状態へ。
 function skip() {
-  if (R.phase === 'title') { if (!R.rm) { log('押されたので、待ちの相へ飛ぶ'); ghostFade(240, () => enterWait(true)); } }
+  if (R.phase === 'title') { if (!R.rm) { log('押されたので、attract mode へ飛ぶ'); ghostFade(240, () => enterAttract(true)); } }
   else if (R.phase === 'fly' && !R.rm) { R.phase = 'skipping'; crossfade(240, () => land(true)); }
   else if (R.phase === 'landed') { R.timers.forEach(clearTimeout); R.timers = []; $('phone').classList.add('now'); chromeAll(); R.phase = 'done'; log('押されたので、残りを省く'); }
 }
@@ -763,12 +774,11 @@ function frame() {
   const n = performance.now(), dt = Math.min(50, n - (R.last || n)); R.last = n; R.clock = n;
   if (R.phase === 'title' && !R.rm) {
     R.tt = (n - R.tt0) / R.ts;
-    for (const p of R.title) if (!p.on && R.tt >= p.t) { p.on = true; R.count++; R.blips.push({ x: p.x, y: p.y, born: n }); } // ping。ここからずっと blip として残る
+    for (const p of R.title) if (!p.on && R.tt >= p.t) { p.on = true; R.blips.push({ x: p.x, y: p.y, born: n }); } // ping。ここからずっと blip として残る
     if (R.tt >= TT.word && !R.worded) { R.worded = true; log('wordmark'); }
-    if (R.tt >= TT.end) enterWait(true);
-  } else if (R.phase === 'wait' || R.phase === 'fail') {
-    R.dk = sstep(0, RAMP, n - R.drift0);
-    if (!R.rm) R.cam.x = (R.cam.x + DRIFT * R.dk * dt / 1000 / R.cam.w) % 1; // 世界がゆっくり流れる
+    if (R.tt >= TT.end) enterAttract(true);
+  } else if (R.phase === 'attract' || R.phase === 'wait' || R.phase === 'fail') {
+    if (!R.rm) R.cam.x = (R.cam.x + DRIFT * dt / 1000 / R.cam.w) % 1; // 世界がゆっくり流れる
     if (R.phase === 'wait') {
       const el = n - R.t0;
       if (n >= R.nextBlip) { // 候補点を球面一様に引く。海の上か、風景のない場所として捨てられた点
@@ -777,7 +787,7 @@ function frame() {
       }
       if (el > WAIT_LONG && !R.long) { R.long = true; setWait('long'); log('10 秒を超えた。文言を変える'); }
       if (R.net === 'fail' && !R.failed && el > NET.fail) { R.failed = true; R.phase = 'fail'; setWait('fail'); log('失敗。捨てた候補 ' + R.count + ' か所。やり直しのボタンを出す'); }
-      else if (el > (R.net === 'fail' ? (R.failed ? NET.fast : Infinity) : NET[R.net]) && n - R.wait0 >= BEAT) { log('捨てた候補 ' + R.count + ' か所'); found(true); } // 「1 回目は失敗する」は、やり直すと通る
+      else if (el > (R.net === 'fail' ? (R.failed ? NET.fast : Infinity) : NET[R.net])) { log('捨てた候補 ' + R.count + ' か所'); found(true); } // 「1 回目は失敗する」は、やり直すと通る
     }
   } else if (R.phase === 'fly' && !R.rm) {
     R.tf = (n - R.f0) / R.ts; R.cam = camAt(R.tf);
@@ -792,6 +802,7 @@ function kick() { if (!R.raf) { R.last = 0; R.raf = requestAnimationFrame(frame)
 /* ---------- 操作 ---------- */
 $('phone').addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) skip(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') skip(); });
+$('spawnBtn').addEventListener('click', press);
 $('retry').addEventListener('click', () => { if (R.phase !== 'fail') return; R.phase = 'wait'; R.t0 = performance.now(); R.long = false; R.nextBlip = R.t0 + 200; setWait('wait'); log('やり直す(同じ seed)'); });
 $('chrome').addEventListener('click', (ev) => { if (ev.target.closest('[data-act=closeSpawn]')) { $('spawnCard').style.display = 'none'; $('goalPill').hidden = false; } });
 const q = new URLSearchParams(location.search);
@@ -822,6 +833,10 @@ if (shot) { // 止めた状態で開く(画像を撮るとき用)
   if (/^t\d+$/.test(shot)) { // title sequence の途中
     R.wm = document.querySelector('input[name=wm]:checked').value; buildWord(); R.title = planTitle(); R.tt = +shot.slice(1); $('phone').classList.add('ttl');
     for (const p of R.title) if (R.tt >= p.t) R.blips.push({ x: p.x, y: p.y, born: 1e6 - (R.tt - p.t) });
+  } else if (shot === 'attract') { // 「スポーンする」が出ている。残っているのは title sequence の 9 つの点だけ
+    R.wm = document.querySelector('input[name=wm]:checked').value; buildWord(); R.title = planTitle();
+    for (const p of R.title) R.blips.push({ x: p.x, y: p.y, born: 1e6 - 3000 });
+    $('spawnBtn').disabled = false; $('cta').classList.add('in');
   } else if (shot === 'wait' || shot === 'slow' || shot === 'fail') {
     for (let i = 0; i < 40; i++) { const lon = R.rand() * 360 - 180, lat = Math.asin(2 * R.rand() - 1) * 180 / Math.PI; R.blips.push({ x: MX(lon), y: MY(lat), born: 1e6 - i * 330 }); }
     setWait(shot === 'slow' ? 'long' : shot);
