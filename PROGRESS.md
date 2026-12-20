@@ -20,10 +20,10 @@
 - [x] 初回起動の動きのモック(2026-12-20: title sequence、attract mode と「スポーンする」、飛行、着地。`docs/mock/spawn.html`)
 - [x] 2 本のモックを通しでつなぐ(2026-12-20: `docs/mock/index.html?flow=1`。スポーン → 着地 → 1 日目 → 歩く → 宿場に着く → 次の宿場を選ぶ)
 - [x] モックを Flutter でなぞる spike(2026-12-20: `app/lib/mock/`。捨てコード。分かったことは [app/lib/mock/README.md](app/lib/mock/README.md))
-- [ ] サーバーの雛形のエンドポイントを新しい設計に合わせる(`POST /journey` を外し、`POST /spawn` と `POST /legs` を置く)
-- [ ] Xcode で署名チームを選び、HealthKit の capability を足す(雛形には `health` と、Info.plist の利用目的の文が入っている)
+- [x] サーバーの雛形のエンドポイントを新しい設計に合わせる(`POST /journey` を外し、`POST /spawn` と `POST /legs` を置く)
+- [x] HealthKit の capability を足し、署名チームを渡せるようにする(チーム ID はリポジトリに入れず、`.env` の `FLUTTER_XCODE_DEVELOPMENT_TEAM` で渡す)
 - [ ] Google Cloud プロジェクトを作り、Street View Static API のキーを発行する(API の制限を付け、有料 SKU のクォータに上限を置く)
-- [ ] ライセンスを決める
+- [x] ライセンスを決める(付けない。リポジトリは CI を無料で回すために public のままにするが、ソースを使ってよいという許可は出さない)
 
 ## 1. API の形を決める
 
