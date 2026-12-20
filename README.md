@@ -146,6 +146,10 @@ flutter pub get
 flutter run
 ```
 
+実機で動かすには Apple の署名チームが要る。チーム ID はリポジトリに入れず、環境変数 `FLUTTER_XCODE_DEVELOPMENT_TEAM` で渡す。`.env.example` を `.env` に写して値を入れると、mise が読み込んで `flutter` に渡す。シミュレータだけなら要らない。
+
+Xcode の画面から直接ビルドするときは、この環境変数は届かない。Signing & Capabilities で Team を選ぶと `project.pbxproj` に ID が書き込まれるので、その行はコミットしない。
+
 ### まとめて確認
 
 ```sh
