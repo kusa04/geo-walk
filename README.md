@@ -49,7 +49,7 @@
 
 ## 構成
 
-クライアントサーバー型。サーバーは外部 API の窓口に徹し、進捗の正本は端末に置く。leg を受け取ったあとは圏外でも進められ、サーバーはステートレスで済む。通信が要るのは、スポーンするときと、宿場に着いて次の候補を取るとき。
+クライアントサーバー型。サーバーは外部 API の窓口に徹し、進捗の正本は端末に置く。leg を受け取ったあとは圏外でも進められ、サーバーはステートレスで済む。通信が要るのは、スポーンするときと、次の候補を取るとき。次の候補は、宿場を選んだ直後に、その先のぶんを先に取っておく。着いたときには手元にあるので、サーバーの応答が遅くても待たせず、圏外でも次の宿場を選べる。
 
 ```
 ┌──────────────────────────┐        ┌────────────────────────────┐
@@ -101,9 +101,9 @@
 | 歩数 | [health](https://pub.dev/packages/health)(iOS は HealthKit、Android は Health Connect) |
 | 地図 | [maplibre_gl](https://pub.dev/packages/maplibre_gl) |
 | 端末内の保存 | [drift](https://pub.dev/packages/drift)(SQLite) |
-| サーバー | Go、AWS Lambda(`provided.al2023`、arm64、Function URL) |
+| サーバー | Go、AWS Lambda(コンテナイメージ、arm64、Function URL)。経路探索の Valhalla も同じ Lambda に入れる |
 | 地理計算 | [paulmach/orb](https://github.com/paulmach/orb)、[paulmach/osm](https://github.com/paulmach/osm) |
-| 経路探索 | 未定(自前の routing engine か、外部の経路 API か) |
+| 経路探索 | [Valhalla](https://github.com/valhalla/valhalla)(自前。サーバーと同じ Lambda で動かし、tiles は非公開の S3 から読む) |
 | キャッシュ | S3(経路と沿道の場所)、DynamoDB(スポーン候補) |
 
 ## 外部サービス
@@ -113,7 +113,7 @@
 | スポーン検証 | Google Street View Static API の metadata | 無料(API キーの取得には課金を有効にした Cloud プロジェクトが必要) |
 | Street View の表示 | Google Maps Embed API(Street View モード) | 無料・無制限(API キーと、課金を有効にした Cloud プロジェクトが必要) |
 | 宿場の候補と沿道の場所 | Overpass API の公開インスタンス | 無料(1 日約 10,000 リクエスト・1 GB が目安) |
-| 経路 | 未定 | 未定 |
+| 経路 | なし(自前の Valhalla。データは OpenStreetMap) | Lambda と、tiles の保存にかかるぶんだけ |
 | 境界データ | Natural Earth | 無料、パブリックドメイン |
 
 料金と条件は 2026-12 時点の各公式ページの記載による。Google の規約に従い、Street View の画像は保存せず、Google 以外の地図(MapLibre)と同じ画面には出さない。
@@ -126,6 +126,7 @@
 ├── app/              Flutter アプリ
 ├── server/           Go の API サーバー
 ├── docs/             設計を変えた経緯、画面のモック(docs/mock/)
+├── spike/            決める前に試した捨てコード(spike/routing/ は経路探索の候補の見比べ)
 ├── .github/          CI
 └── PROGRESS.md       ロードマップ
 ```
