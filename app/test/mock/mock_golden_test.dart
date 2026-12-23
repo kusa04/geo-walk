@@ -19,6 +19,7 @@ import 'package:spawnwalk/mock/spawn/camera.dart';
 import 'package:spawnwalk/mock/spawn/phase.dart';
 import 'package:spawnwalk/mock/spawn/spawn_controller.dart';
 import 'package:spawnwalk/mock/spawn/title_flag_atlas.dart';
+import 'package:spawnwalk/mock/streetview/dive_camera.dart';
 import 'package:spawnwalk/mock/tokens.dart';
 
 import 'screen_compare.dart';
@@ -225,27 +226,59 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Street View を開く'));
     await tester.pump();
 
-    // ダイブ。加速しながら寄る。現在地の印は大きくならず、地図は終わりぎわに地面の色へ溶ける。
-    await tester.pump(const Duration(milliseconds: 120));
-    await save('dive-1-120ms');
-    await tester.pump(const Duration(milliseconds: 120));
-    await save('dive-2-240ms');
-    await tester.pump(const Duration(milliseconds: 100));
-    await save('dive-3-340ms');
-    await tester.pump(const Duration(milliseconds: 80));
-    await save('dive-4-420ms');
+    // 溜め(少し引く)→ 加速して降りる → 前へ傾く → 地面の手前で止まる。
+    final total = DivePlan(fromRegion: false).totalMs;
+    var now = 0;
+    for (final ms in [140, 380, 560, 700, 820, total.floor()]) {
+      await tester.pump(Duration(milliseconds: ms - now));
+      now = ms;
+      await save('dive-${ms.toString().padLeft(4, '0')}ms');
+    }
 
-    // 寄り終わると画面が替わる。風景が届くまでは幕を閉じたままにし、現在地の印だけを残す。
+    // 降りきると画面が替わる。風景が届くまでは、降りきった絵のまま。
     await tester.pump(const Duration(milliseconds: 40));
     await tester.pump();
-    await save('dive-5-veil');
+    await tester.pump();
+    await save('dive-held');
     await tester.pump(Motion.revealSettle);
 
-    // 現在地から円が開く。円の外は地の色で、地図は見えない。
-    await tester.pump(const Duration(milliseconds: 60));
-    await save('dive-6-reveal-60ms');
-    await tester.pump(const Duration(milliseconds: 700));
+    // 地図がかすみに溶け、そのあと風景が出る。
+    await tester.pump(Motion.arriveMs * Motion.arriveFog);
+    await save('dive-fog');
+    await tester.pump(Motion.arriveMs);
     await tester.pump();
-    await save('dive-7-open');
+    await save('dive-open');
+  });
+
+  mockTest('区間の段で眼のボタンを押すと、街路の段を経由して降りる', (tester) async {
+    final whole = GlobalKey();
+    final journey = Journey()..walk(2.1);
+    journey.setZoom(MapZoom.leg);
+    await tester.pumpWidget(RepaintBoundary(key: whole, child: app(journey)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Street View を開く'));
+    await tester.pump();
+    var now = 0;
+    for (final ms in [200, 400, 560, 900]) {
+      await tester.pump(Duration(milliseconds: ms - now));
+      now = ms;
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(whole),
+      );
+      final image = (await tester.runAsync(
+        () => boundary.toImage(pixelRatio: 2),
+      ))!;
+      final data = await tester.runAsync(
+        () => image.toByteData(format: ui.ImageByteFormat.png),
+      );
+      File(
+        'build/mock_golden/dive-region-${ms.toString().padLeft(4, '0')}ms.png',
+      ).writeAsBytesSync(data!.buffer.asUint8List());
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    await tester.pump(Motion.revealSettle);
+    await tester.pump(Motion.arriveMs * 1.2);
+    await tester.pump();
   });
 }

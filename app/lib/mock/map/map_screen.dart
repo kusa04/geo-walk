@@ -8,6 +8,7 @@ import '../journey.dart';
 import '../motion.dart';
 import '../spawn/camera.dart' show focus, streetPxPerM;
 import '../streetview/dive.dart';
+import '../streetview/dive_camera.dart';
 import '../streetview/street_view_session.dart';
 import '../tokens.dart';
 import '../widgets.dart';
@@ -50,11 +51,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   );
   late int _stations = widget.journey.passed.length;
 
-  // Street View を開く前に、地図が現在地へ寄る(ダイブ)。0 でふだんの地図、1 で寄りきった状態。
-  late final AnimationController _dive = AnimationController(
-    vsync: this,
-    duration: Motion.diveMs,
-  );
+  // Street View を開く前に、カメラが現在地へ降りる(ダイブ)。0 でふだんの地図、1 で降りきった状態。
+  // 長さは、押したときの段で決まる([DivePlan])。
+  late final AnimationController _dive = AnimationController(vsync: this);
+  DivePlan _plan = DivePlan(fromRegion: false);
   bool _opening = false;
 
   // 着地で中央に出した地名を、スポーン地点の札の中へ運ぶための目印。
@@ -99,16 +99,25 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               Positioned(
                 left: goal.position.dx - 56,
                 top: goal.position.dy - 22,
-                child: _fadeForDive(_GoalPill(km: j.leftKm, angle: goal.angle)),
+                child: _pushForDive(
+                  _GoalPill(km: j.leftKm, angle: goal.angle),
+                  here: _hereOnScreen(j),
+                  at: Offset(goal.position.dx - 56, goal.position.dy - 22),
+                ),
               ),
             if (widget.showCredit)
               Positioned(
                 left: 16,
                 bottom: 148,
-                child: _fadeForDive(const _Credit()),
+                child: _pushForDive(
+                  const _Credit(),
+                  here: _hereOnScreen(j),
+                  at: const Offset(16, 676),
+                ),
               ),
             // 着地の動きが終わるまで、札やボタンは押せない。
-            _fadeForDive(
+            _pushForDive(
+              here: _hereOnScreen(j),
               ValueListenableBuilder(
                 valueListenable: intro,
                 builder: (context, ms, child) => IgnorePointer(
@@ -257,13 +266,25 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     );
   }
 
-  /// 札やボタンを、Street View へ寄るのに合わせて消す。
-  /// 地図が地面の色に溶けるのと同じ調子で薄くなり、画面が替わるときには残っていない。
-  Widget _fadeForDive(Widget child) => AnimatedBuilder(
+  /// 札やボタンを、カメラが降りるのに合わせて、画面の外へ押し出す。
+  ///
+  /// カメラが札を突き抜けていくように、現在地を中心に大きくする。半透明にして消す
+  /// やり方は、ガラス調の札(背景のぼかし)にかけると重いので使わない。
+  /// [at] は、child の左上の位置(モックの座標)。
+  Widget _pushForDive(
+    Widget child, {
+    required Offset here,
+    Offset at = Offset.zero,
+  }) => AnimatedBuilder(
     animation: _dive,
     builder: (context, child) {
-      final ground = diveGroundAt(_dive.value);
-      return ground == 0 ? child! : Opacity(opacity: 1 - ground, child: child);
+      if (_dive.value == 0) return child!;
+      return Transform.scale(
+        scale: DiveCamera.at(_plan, _dive.value).hud,
+        alignment: Alignment.topLeft,
+        origin: here - at,
+        child: child,
+      );
     },
     child: child,
   );
@@ -272,26 +293,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   Widget _map(BuildContext context, Journey j) {
     final t = MockTokens.of(context),
         style = DefaultTextStyle.of(context).style;
-    final here = _hereOnScreen(j);
-    final painter = switch (j.zoom) {
-      // 現在地の印は、寄っても大きくならないよう、地図とは別に上に描く。
-      MapZoom.street => StreetPainter(j, t, showHere: false),
-      MapZoom.leg => RegionPainter(
-        j,
-        t,
-        style,
-        world: false,
-        draw: _legDraw,
-        showHere: false,
-      ),
-      MapZoom.world => RegionPainter(
-        j,
-        t,
-        style,
-        world: true,
-        draw: _legDraw,
-        showHere: false,
-      ),
+    // 区間・全体の段から押したときは、その絵から街路の段へ寄ってから降りる。
+    final region = switch (j.zoom) {
+      MapZoom.street => null,
+      MapZoom.leg => RegionPainter(j, t, style, world: false, draw: _legDraw),
+      MapZoom.world => RegionPainter(j, t, style, world: true, draw: _legDraw),
     };
     return AnimatedSwitcher(
       duration: Motion.fadeMs,
@@ -303,36 +309,29 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             : animation,
         child: child,
       ),
-      child: Stack(
+      child: CustomPaint(
         key: ValueKey(j.zoom),
-        fit: StackFit.expand,
-        children: [
-          // 地図。寄るにつれてぼかす。
-          AnimatedBuilder(
-            animation: _dive,
-            builder: (context, child) {
-              final blur = diveBlurAt(_dive.value);
-              return blur == 0
-                  ? child!
-                  : ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                      child: child,
-                    );
-            },
-            child: CustomPaint(
-              painter: DivePainter(painter, here, _dive),
-              size: Size.infinite,
-            ),
-          ),
-          // 現在地の印。ぼかさず、大きさも変えない。
-          CustomPaint(
-            painter: DiveOverlayPainter(here, _dive, t),
-            size: Size.infinite,
-          ),
-        ],
+        painter: _scene(j, t, _dive, region),
+        size: Size.infinite,
       ),
     );
   }
+
+  /// 地図の painter。降りている間は、カメラつきで描く。
+  DiveScenePainter _scene(
+    Journey j,
+    MockTokens t,
+    Animation<double> dive,
+    CustomPainter? region,
+  ) => DiveScenePainter(
+    journey: j,
+    tokens: t,
+    dive: dive,
+    plan: _plan,
+    turn: StreetPainter.turnToFace(j),
+    region: region,
+    regionHere: _hereOnScreen(j),
+  );
 
   /// 現在地が、いまの段で画面のどこにあるか(モックの座標)。
   Offset _hereOnScreen(Journey j) => switch (j.zoom) {
@@ -341,40 +340,62 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     MapZoom.world => RegionView(j, world: true).at(j.here),
   };
 
-  /// 現在地へダイブしてから、Street View を開く。index.html の `openStreet` に当たる。
+  /// カメラが現在地へ降りてから、Street View を開く。index.html の `openStreet` に当たる。
   ///
-  /// 読み込みは、寄りはじめるのと同時に始める。寄り終わったら画面を替え、風景が届くまでは
-  /// 幕を閉じたままにする(円が開いた先が空にならないように)。
-  /// 動きを減らす設定のときは、寄らずにすぐ開く。
+  /// 読み込みは、降りはじめるのと同時に始める。降りきったら画面を替え、風景が届くまでは
+  /// 降りきった地図の絵を出したまま待つ。動きを減らす設定のときは、降りずにすぐ開く。
   Future<void> _openStreetView(Journey j) async {
     if (_opening) return;
     _opening = true;
     final navigator = Navigator.of(context, rootNavigator: true);
-    final t = MockTokens.of(context);
+    final t = MockTokens.of(context),
+        style = DefaultTextStyle.of(context).style;
     final animate = !reducedMotionOf(context);
-    // 円が開く中心。画面全体の座標に直す(モックの画面は、端末に合わせて拡大してある)。
     final box = _stackKey.currentContext!.findRenderObject()! as RenderBox;
-    final here = _hereOnScreen(j);
-    final origin = box.localToGlobal(here);
-    final scale =
-        (box.localToGlobal(here + const Offset(1, 0)) - origin).distance;
 
     final (at, heading) = j.hereOnEarth;
     final session = StreetViewSession(at, heading: heading);
     try {
-      if (animate) await _dive.forward(from: 0);
-      if (!mounted) return;
+      Widget? held;
+      if (animate) {
+        setState(() => _plan = DivePlan(fromRegion: j.zoom != MapZoom.street));
+        _dive.duration = _plan.duration;
+        await _dive.forward(from: 0);
+        if (!mounted) return;
+        // 降りきった絵。画面が替わっても同じ場所に同じ絵が出るよう、モックの画面の
+        // 位置と大きさ(端末に合わせて拡大してある)をそのまま写す。
+        held = Transform(
+          transform: box.getTransformTo(null),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox.fromSize(
+              size: box.size,
+              child: RepaintBoundary(
+                child: DefaultTextStyle(
+                  style: style,
+                  child: CustomPaint(
+                    painter: _scene(
+                      j,
+                      t,
+                      const AlwaysStoppedAnimation(1),
+                      null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
       final closed = navigator.push(
         streetViewRoute(
           session: session,
-          origin: origin,
-          veil: t.land,
-          dot: t.accent,
-          scale: scale,
+          haze: t.land,
+          held: held,
           animate: animate,
         ),
       );
-      // 幕の下に隠れたら、地図を元に戻しておく。閉じたときは、動かさずに地図が出る。
+      // 新しい画面の下に隠れたら、地図を元に戻しておく。閉じたときは、動かさずに地図が出る。
       await WidgetsBinding.instance.endOfFrame;
       if (mounted) _dive.value = 0;
       await closed;
