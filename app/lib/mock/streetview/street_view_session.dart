@@ -21,7 +21,7 @@ const _baseUrl = String.fromEnvironment('STREET_VIEW_BASE_URL');
 class StreetViewSession {
   StreetViewSession(this.at, {this.heading = 0}) {
     if (_apiKey.isEmpty) {
-      error =
+      error.value =
           'Maps Embed API のキーがありません。'
           '--dart-define-from-file=../.env を付けて起動してください。';
       _ready.complete();
@@ -46,7 +46,7 @@ class StreetViewSession {
           onPageFinished: (_) => _finish(),
           onWebResourceError: (e) {
             if (e.isForMainFrame ?? false) {
-              error = e.description;
+              error.value = e.description;
               _finish();
             }
           },
@@ -67,8 +67,8 @@ class StreetViewSession {
   /// キーがないときは null。
   WebViewController? web;
 
-  /// 風景の代わりに出す文(キーがない、読めなかった)。
-  String? error;
+  /// 風景の代わりに出す文(キーがない、読めなかった)。画面を出したあとに決まることもある。
+  final ValueNotifier<String?> error = ValueNotifier(null);
 
   final Completer<void> _ready = Completer<void>();
 

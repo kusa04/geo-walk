@@ -100,6 +100,23 @@ void main() {
     expect(find.byType(StreetViewScreen), findsNothing);
   });
 
+  testWidgets('風景を待っている間(幕が閉じている間)も、閉じて地図へ戻れる', (tester) async {
+    await pumpMock(tester);
+    await tester.tap(eye());
+    await tester.pump();
+    await tester.pump(Motion.diveMs + const Duration(milliseconds: 40));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(StreetViewScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('閉じる'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(StreetViewScreen), findsNothing);
+    // 待ちの残りの時間を流しても、何も起きない。
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('動きを減らす設定のときは、寄らずにすぐ開く', (tester) async {
     await pumpMock(tester, reduced: true);
     await tester.tap(eye());

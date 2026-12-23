@@ -33,19 +33,19 @@
 
 ## 仕組み
 
-| 機能                 | 方法                                                                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| スポーン地点の選定   | 球面一様サンプリングで候補点を引き、Street View metadata で屋外カバレッジを検証する                                          |
-| 次の宿場の候補       | 始点から一定の道のりの帯にある名所(OpenStreetMap の POI)を取り、これまでの道へ戻る方角のものを外し、方角の違う 2〜3 件を残す |
-| 経路                 | routing engine が返す、徒歩の最短の道のり。leg ごとに 1 本の折れ線として持つ                                                 |
-| 移動距離             | 端末の歩数計から読んだ歩数を、距離に直す                                                                                     |
-| 距離から位置への変換 | linear referencing(経路に沿った「始点から何 m」で位置を表す)。leg の中の距離と、スポーン地点からの通算の距離の両方を持つ     |
-| 地図の 3 段          | 縮尺ごとに、重ねて描くもの(沿道の場所、街の名前、宿場、国境)を切り替える。歩いた跡は縮尺に合わせて間引く                     |
-| 沿道の場所           | 経路の線から一定の距離内にある POI を、種類を絞って取り出す                                                                  |
-| Street View          | Maps Embed API の Street View モードを、アプリの中の WebView に埋め込む。サーバーは通さない                                  |
-| 国・地域             | 経路上の点を逆ジオコーディングし、ISO 3166-1(国)/ ISO 3166-2(地域)コードで蓄積する                                           |
-| 初めて入った街       | 未定(国・地域と違い、街の境界のデータが要る)                                                                                 |
-| XP と level          | 進んだ距離を XP に換算し、しきい値ごとに level を上げる                                                                      |
+| 機能 | 方法 |
+|---|---|
+| スポーン地点の選定 | 球面一様サンプリングで候補点を引き、Street View metadata で屋外カバレッジを検証する |
+| 次の宿場の候補 | 始点から一定の道のりの帯にある名所(OpenStreetMap の POI)を取り、これまでの道へ戻る方角のものを外し、方角の違う 2〜3 件を残す |
+| 経路 | routing engine が返す、徒歩の最短の道のり。leg ごとに 1 本の折れ線として持つ |
+| 移動距離 | 端末の歩数計から読んだ歩数を、距離に直す |
+| 距離から位置への変換 | linear referencing(経路に沿った「始点から何 m」で位置を表す)。leg の中の距離と、スポーン地点からの通算の距離の両方を持つ |
+| 地図の 3 段 | 縮尺ごとに、重ねて描くもの(沿道の場所、街の名前、宿場、国境)を切り替える。歩いた跡は縮尺に合わせて間引く |
+| 沿道の場所 | 経路の線から一定の距離内にある POI を、種類を絞って取り出す |
+| Street View | Maps Embed API の Street View モードを、アプリの中の WebView に埋め込む。サーバーは通さない |
+| 国・地域 | 経路上の点を逆ジオコーディングし、ISO 3166-1(国)/ ISO 3166-2(地域)コードで蓄積する |
+| 初めて入った街 | 未定(国・地域と違い、街の境界のデータが要る) |
+| XP と level | 進んだ距離を XP に換算し、しきい値ごとに level を上げる |
 
 ## 構成
 
@@ -68,13 +68,13 @@
 
 ### API
 
-| エンドポイント | 役割                                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /spawn`  | seed を受け取り、スポーン地点を返す                                                                  |
-| `POST /legs`   | 始点(スポーン地点か、着いた宿場)と、これまでの道のあらましを受け取り、次の宿場の候補を経路つきで返す |
-| `POST /pois`   | 経路を受け取り、沿道の場所を返す                                                                     |
-| `GET /region`  | 現地の座標を受け取り、ISO 3166-1 / 3166-2 コードを返す                                               |
-| `GET /healthz` | 死活確認                                                                                             |
+| エンドポイント | 役割 |
+|---|---|
+| `POST /spawn` | seed を受け取り、スポーン地点を返す |
+| `POST /legs` | 始点(スポーン地点か、着いた宿場)と、これまでの道のあらましを受け取り、次の宿場の候補を経路つきで返す |
+| `POST /pois` | 経路を受け取り、沿道の場所を返す |
+| `GET /region` | 現地の座標を受け取り、ISO 3166-1 / 3166-2 コードを返す |
+| `GET /healthz` | 死活確認 |
 
 入出力の細かい形は未定。PROGRESS.md の段 1 で OpenAPI として決める。
 
@@ -88,26 +88,26 @@
 
 ## 技術スタック
 
-| 層           | 採用                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| クライアント | Flutter(iOS から始め、Android に展開する)                                                        |
-| 歩数         | [health](https://pub.dev/packages/health)(iOS は HealthKit、Android は Health Connect)           |
-| 地図         | [maplibre_gl](https://pub.dev/packages/maplibre_gl)                                              |
-| 端末内の保存 | [drift](https://pub.dev/packages/drift)(SQLite)                                                  |
-| サーバー     | Go、AWS Lambda(`provided.al2023`、arm64、Function URL)                                           |
-| 地理計算     | [paulmach/orb](https://github.com/paulmach/orb)、[paulmach/osm](https://github.com/paulmach/osm) |
-| 経路探索     | 未定(自前の routing engine か、外部の経路 API か)                                                |
-| キャッシュ   | S3(経路と沿道の場所)、DynamoDB(スポーン候補)                                                     |
+| 層 | 採用 |
+|---|---|
+| クライアント | Flutter(iOS から始め、Android に展開する) |
+| 歩数 | [health](https://pub.dev/packages/health)(iOS は HealthKit、Android は Health Connect) |
+| 地図 | [maplibre_gl](https://pub.dev/packages/maplibre_gl) |
+| 端末内の保存 | [drift](https://pub.dev/packages/drift)(SQLite) |
+| サーバー | Go、AWS Lambda(`provided.al2023`、arm64、Function URL) |
+| 地理計算 | [paulmach/orb](https://github.com/paulmach/orb)、[paulmach/osm](https://github.com/paulmach/osm) |
+| 経路探索 | 未定(自前の routing engine か、外部の経路 API か) |
+| キャッシュ | S3(経路と沿道の場所)、DynamoDB(スポーン候補) |
 
 ## 外部サービス
 
-| 用途                   | サービス                                  | 料金                                                                |
-| ---------------------- | ----------------------------------------- | ------------------------------------------------------------------- |
-| スポーン検証           | Google Street View Static API の metadata | 無料(API キーの取得には課金を有効にした Cloud プロジェクトが必要)   |
-| Street View の表示     | Google Maps Embed API(Street View モード) | 無料・無制限(API キーと、課金を有効にした Cloud プロジェクトが必要) |
-| 宿場の候補と沿道の場所 | Overpass API の公開インスタンス           | 無料(1 日約 10,000 リクエスト・1 GB が目安)                         |
-| 経路                   | 未定                                      | 未定                                                                |
-| 境界データ             | Natural Earth                             | 無料、パブリックドメイン                                            |
+| 用途 | サービス | 料金 |
+|---|---|---|
+| スポーン検証 | Google Street View Static API の metadata | 無料(API キーの取得には課金を有効にした Cloud プロジェクトが必要) |
+| Street View の表示 | Google Maps Embed API(Street View モード) | 無料・無制限(API キーと、課金を有効にした Cloud プロジェクトが必要) |
+| 宿場の候補と沿道の場所 | Overpass API の公開インスタンス | 無料(1 日約 10,000 リクエスト・1 GB が目安) |
+| 経路 | 未定 | 未定 |
+| 境界データ | Natural Earth | 無料、パブリックドメイン |
 
 料金と条件は 2026-12 時点の各公式ページの記載による。Google の規約に従い、Street View の画像は保存せず、Google 以外の地図(MapLibre)と同じ画面には出さない。
 

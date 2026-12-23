@@ -123,28 +123,25 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      StreetViewScreen(session: widget.session),
-      AnimatedBuilder(
-        animation: _reveal,
-        builder: (context, _) => _reveal.isCompleted
-            ? const SizedBox.shrink()
-            // 開ききるまでは、下の画面を押せない。
-            : AbsorbPointer(
-                child: CustomPaint(
-                  painter: _VeilPainter(
-                    _reveal,
-                    widget.origin,
-                    widget.veil,
-                    widget.dot,
-                    widget.scale,
-                  ),
+  Widget build(BuildContext context) => StreetViewScreen(
+    session: widget.session,
+    cover: AnimatedBuilder(
+      animation: _reveal,
+      builder: (context, _) => _reveal.isCompleted
+          ? const SizedBox.shrink()
+          // 開ききるまでは、下の風景を触れない。閉じるボタンは幕の上にあるので押せる。
+          : AbsorbPointer(
+              child: CustomPaint(
+                painter: _VeilPainter(
+                  _reveal,
+                  widget.origin,
+                  widget.veil,
+                  widget.dot,
+                  widget.scale,
                 ),
               ),
-      ),
-    ],
+            ),
+    ),
   );
 }
 
