@@ -1,0 +1,61 @@
+{
+  "tiles": "data/kanto/tiles",
+  "memory_limit_mb": 2048,
+  "rows": [
+    {
+      "id": "tokyo-kichijoji",
+      "status": 200,
+      "init_ms": 27,
+      "cold_ms": 672,
+      "warm_ms": 86,
+      "tiles": 7,
+      "fetched_mb": 217.5,
+      "memory_mb": 523,
+      "response_kb": 45
+    },
+    {
+      "id": "tokyo-yokohama",
+      "status": 200,
+      "init_ms": 16,
+      "cold_ms": 919,
+      "warm_ms": 254,
+      "tiles": 13,
+      "fetched_mb": 370.9,
+      "memory_mb": 793,
+      "response_kb": 51
+    },
+    {
+      "id": "shinjuku-omiya",
+      "status": 200,
+      "init_ms": 24,
+      "cold_ms": 712,
+      "warm_ms": 123,
+      "tiles": 6,
+      "fetched_mb": 319.9,
+      "memory_mb": 704,
+      "response_kb": 42
+    },
+    {
+      "id": "shibuya-funabashi",
+      "status": 200,
+      "init_ms": 16,
+      "cold_ms": 1140,
+      "warm_ms": 351,
+      "tiles": 13,
+      "fetched_mb": 395.5,
+      "memory_mb": 858,
+      "response_kb": 65
+    },
+    {
+      "id": "chichibu-yorii",
+      "status": 200,
+      "init_ms": 25,
+      "cold_ms": 322,
+      "warm_ms": 12,
+      "tiles": 6,
+      "fetched_mb": 143.5,
+      "memory_mb": 360,
+      "response_kb": 26
+    }
+  ]
+}

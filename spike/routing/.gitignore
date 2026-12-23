@@ -1,0 +1,2 @@
+# extract と tiles(合計 1 GB 近い)。make data と make tiles で作り直せる
+data/
