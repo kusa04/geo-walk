@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>経路探索の候補を見比べる — spawnwalk spike</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+<style>
+  /* 捨てコードの確認用ページ。背景の地図が明るいので、明るい配色だけを持つ。 */
+  :root {
+    color-scheme: light;
+    --surface: #ffffff;
+    --plane: #f9f9f9;
+    --ink: #191919;
+    --ink-2: #666666;
+    --hairline: #e7e7e7;
+    --border: rgba(11, 11, 11, 0.10);
+    --critical: #dc3c3d;
+    --warning-ink: #8a5a00;
+    /* 候補の色。順番は固定で、候補が使えなくても詰めない。 */
+    --series-valhalla: #257de0;
+    --series-openrouteservice: #f47230;
+    --series-geoapify: #00b894;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 13px/1.55 system-ui, -apple-system, "Hiragino Sans", "Segoe UI", sans-serif;
+    color: var(--ink); background: var(--plane);
+    display: grid; grid-template-columns: 380px 1fr;
+  }
+  aside { overflow-y: auto; height: 100vh; background: var(--surface); border-right: 1px solid var(--border); }
+  main { position: relative; height: 100vh; }
+  #map { position: absolute; inset: 0; }
+  .card {
+    position: absolute; top: 12px; left: 12px; width: 470px; max-height: calc(100vh - 60px); overflow-y: auto;
+    padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+  }
+  .card h2 { color: var(--ink); font-size: 13px; margin-bottom: 4px; }
+  .card p { color: var(--ink-2); font-size: 12px; }
+  section { padding: 14px 18px; border-bottom: 1px solid var(--hairline); }
+  h1 { font-size: 15px; margin: 0 0 2px; }
+  h2 { font-size: 12px; margin: 0 0 8px; color: var(--ink-2); font-weight: 600; letter-spacing: .02em; }
+  p { margin: 0 0 6px; }
+  .sub { color: var(--ink-2); }
+  a { color: inherit; }
+
+  .pairs { display: grid; gap: 2px; }
+  .cat { font-size: 11px; color: var(--ink-2); margin: 8px 0 2px; }
+  .cat:first-child { margin-top: 0; }
+  .pair {
+    display: flex; justify-content: space-between; gap: 8px; width: 100%;
+    padding: 5px 8px; border: 0; border-radius: 6px; background: none;
+    font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .pair:hover { background: var(--plane); }
+  .pair[aria-current="true"] { background: #eef4fd; font-weight: 600; }
+  .pair .flag { color: var(--critical); font-weight: 400; white-space: nowrap; }
+
+  .legend { display: grid; gap: 6px; }
+  .legend label { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: start; cursor: pointer; }
+  .legend input { margin: 3px 0 0; }
+  .swatch { width: 22px; height: 4px; border-radius: 2px; margin-top: 8px; }
+  .legend .off { color: var(--ink-2); }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 6px; text-align: right; vertical-align: top; border-top: 1px solid var(--hairline); }
+  th:first-child, td:first-child { text-align: left; color: var(--ink-2); font-weight: 400; }
+  thead th { border-top: 0; font-weight: 600; white-space: nowrap; }
+  thead .swatch { display: inline-block; width: 14px; margin: 0 5px 3px 0; vertical-align: middle; }
+  .delta { display: block; font-size: 11px; color: var(--ink-2); }
+  .fail { color: var(--critical); text-align: left; font-size: 12px; }
+  .big { font-weight: 600; color: var(--critical); }
+  .warn { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: #fff6e0; color: var(--warning-ink); }
+  tbody tr.row { cursor: pointer; }
+  tbody tr.row:hover td { background: var(--plane); }
+  tbody tr.row[aria-current="true"] td { background: #eef4fd; }
+
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--ink-2); }
+  dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  dt { color: var(--ink-2); white-space: nowrap; }
+  dd { margin: 0; }
+  ul { margin: 4px 0 0; padding-left: 18px; }
+  li { margin-bottom: 4px; }
+
+  .pin {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff;
+    background: var(--ink); color: #fff; font-size: 11px; font-weight: 700;
+    display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
+  .maplibregl-popup-content { font: 12px/1.5 system-ui, -apple-system, "Hiragino Sans", sans-serif; padding: 6px 9px; }
+  #empty { padding: 24px 18px; }
+</style>
+</head>
+<body>
+<aside>
+  <section>
+    <h1>経路探索の候補を見比べる</h1>
+    <p class="sub">同じ始点と終点を、候補ごとに「徒歩・距離だけ」で引いた結果。↑↓ キーで組を切り替えられる。</p>
+    <p class="sub" id="generated"></p>
+  </section>
+  <div id="empty" hidden></div>
+  <section><h2>候補</h2><div class="legend" id="legend"></div></section>
+  <section><h2>始点と終点の組</h2><div class="pairs" id="pairs"></div></section>
+  <section>
+    <h2>全部の組の道のり(km)</h2>
+    <table id="summary"></table>
+    <p class="sub" style="margin-top:8px">赤い数字は、渡した点から 1 km 以上離れた場所で線が始まる(終わる)もの。</p>
+  </section>
+  <section><h2>候補ごとの条件</h2><div id="backends"></div></section>
+  <section><h2>自前の Valhalla の tiles</h2><div id="tiles"></div></section>
+  <section><h2>規約で外した候補</h2><div id="candidates"></div></section>
+</aside>
+<main>
+  <div id="map"></div>
+  <div class="card" id="card">
+    <h2 id="pair-title"></h2>
+    <p id="pair-note"></p>
+    <table id="metrics"></table>
+    <div id="warnings"></div>
+  </div>
+</main>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script>
+// 候補の色と線の太さ。同じ道を通る線が重なっても全部見えるよう、下の線ほど太くする。
+const SERIES = {
+  valhalla:         { color: '#257de0', width: 9 },
+  openrouteservice: { color: '#f47230', width: 5.5 },
+  geoapify:         { color: '#00b894', width: 2.5 },
+};
+const SNAP_ALERT_M = 1000;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v; else if (k === 'text') node.textContent = v; else node.setAttribute(k, v);
+  }
+  node.append(...children);
+  return node;
+};
+const km = (m) => (m / 1000).toFixed(1);
+const meters = (m) => m >= 1000 ? `${km(m)} km` : `${Math.round(m)} m`;
+
+let data, map, current = 0, mapReady = false;
+const hidden = new Set();
+const markers = [];
+
+fetch('../results/results.json')
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(start)
+  .catch(() => {
+    $('empty').hidden = false;
+    $('empty').textContent = '結果がまだない。spike/routing で make run を実行してから、このページを読み込み直す。';
+  });
+
+function start(json) {
+  data = json;
+  $('generated').textContent = `結果を作った時刻: ${new Date(data.generated_at).toLocaleString('ja-JP')}`;
+  const fromHash = data.pairs.findIndex((p) => p.id === location.hash.slice(1));
+  current = Math.max(0, fromHash);
+
+  map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    center: [25, 58.5], zoom: 6,
+    attributionControl: false,
+  });
+  map.on('error', (e) => console.error('地図のエラー:', e.error && e.error.message));
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+  map.addControl(new maplibregl.AttributionControl({
+    compact: false,
+    customAttribution: '経路: ' + data.backends.filter((b) => b.available).map((b) => b.attribution).join(' / '),
+  }));
+  // 横の表は、地図の読み込みを待たずに出す。線は、地図の用意ができてから描く。
+  renderStatic();
+  select(current, false);
+  map.on('load', () => { addLayers(); mapReady = true; draw(true); });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    select((current + (e.key === 'ArrowDown' ? 1 : -1) + data.pairs.length) % data.pairs.length, true);
+  });
+}
+
+function addLayers() {
+  const empty = { type: 'FeatureCollection', features: [] };
+  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+  // 太い線を下に置く。
+  const order = data.backends.map((b) => b.id).sort((a, b) => SERIES[b].width - SERIES[a].width);
+  for (const id of order) {
+    const s = SERIES[id];
+    map.addSource(`route-${id}`, { type: 'geojson', data: empty });
+    map.addSource(`snap-${id}`, { type: 'geojson', data: empty });
+    map.addLayer({ id: `casing-${id}`, type: 'line', source: `route-${id}`,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-width': s.width + 2.5 } });
+    map.addLayer({ id: `route-${id}`, type: 'line', source: `route-${id}`,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': s.color, 'line-width': s.width } });
+    // 渡した点から、線の端までのずれ(snap)を点線で示す。
+    map.addLayer({ id: `snap-${id}`, type: 'line', source: `snap-${id}`,
+      paint: { 'line-color': s.color, 'line-width': 2, 'line-dasharray': [1.5, 1.5] } });
+    // 線より広い範囲で反応する、透明な当たり判定。
+    map.addLayer({ id: `hit-${id}`, type: 'line', source: `route-${id}`,
+      paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 18 } });
+    map.on('mousemove', `hit-${id}`, (e) => {
+      const o = outcome(data.pairs[current], id);
+      if (!o || !o.ok) return;
+      map.getCanvas().style.cursor = 'pointer';
+      popup.setLngLat(e.lngLat).setText(`${label(id)}: ${km(o.distance_m)} km`).addTo(map);
+    });
+    map.on('mouseleave', `hit-${id}`, () => { map.getCanvas().style.cursor = ''; popup.remove(); });
+  }
+}
+
+// 表の見出しに使う、かっこ書きを除いた短い名前。
+const shortLabel = (b) => b.label.split(/[((]/)[0];
+const label = (id) => data.backends.find((b) => b.id === id).label;
+const outcome = (pair, id) => pair.outcomes.find((o) => o.backend === id);
+const swatch = (id) => el('span', { class: 'swatch', style: `background:${SERIES[id].color}` });
+
+function renderStatic() {
+  // 候補の凡例。チェックを外すと、その線を隠す。
+  for (const b of data.backends) {
+    const box = el('input', { type: 'checkbox' });
+    box.checked = b.available; box.disabled = !b.available;
+    box.addEventListener('change', () => { box.checked ? hidden.delete(b.id) : hidden.add(b.id); draw(false); });
+    const text = el('span', { class: b.available ? '' : 'off' }, b.label,
+      ...(b.available ? [] : [el('span', { class: 'delta', text: `未取得: ${b.unavailable}` })]));
+    $('legend').append(el('label', {}, box, swatch(b.id), text));
+  }
+
+  // 組の一覧。種類ごとにまとめる。
+  let lastCat = '';
+  data.pairs.forEach((p, i) => {
+    if (p.category !== lastCat) { $('pairs').append(el('div', { class: 'cat', text: p.category })); lastCat = p.category; }
+    const failed = p.outcomes.filter((o) => !o.ok).length;
+    const btn = el('button', { class: 'pair', 'data-i': i }, el('span', { text: p.label }),
+      el('span', { class: 'flag', text: failed ? `失敗 ${failed}` : '' }));
+    btn.addEventListener('click', () => select(i, false));
+    $('pairs').append(btn);
+  });
+
+  // 全部の組の道のり。
+  const avail = data.backends.filter((b) => b.available);
+  const head = el('tr', {}, el('th', { text: '組' }), ...avail.map((b) => el('th', {}, swatch(b.id), shortLabel(b))));
+  const body = el('tbody');
+  data.pairs.forEach((p, i) => {
+    const tr = el('tr', { class: 'row', 'data-i': i }, el('td', { text: p.label }));
+    for (const b of avail) {
+      const o = outcome(p, b.id);
+      const far = o && o.ok && Math.max(o.snap_from_m, o.snap_to_m) >= SNAP_ALERT_M;
+      tr.append(el('td', { class: !o || !o.ok ? 'fail' : far ? 'big' : '', text: !o ? '—' : o.ok ? km(o.distance_m) : '失敗' }));
+    }
+    tr.addEventListener('click', () => select(i, false));
+    body.append(tr);
+  });
+  $('summary').append(el('thead', {}, head), body);
+
+  // 候補ごとの条件。
+  for (const b of data.backends) {
+    $('backends').append(el('details', {}, el('summary', { text: b.label }), el('dl', {},
+      el('dt', { text: '距離だけに揃える' }), el('dd', { text: b.costing }),
+      el('dt', { text: '道から離れた点' }), el('dd', { text: b.snapping }),
+      el('dt', { text: '保存と利用' }), el('dd', { text: b.terms }),
+      el('dt', { text: '出典の表記' }), el('dd', { text: b.attribution }))));
+  }
+
+  const t = data.tiles;
+  if (t) {
+    const pbf = t.extracts.reduce((sum, e) => sum + e.bytes, 0);
+    $('tiles').append(el('dl', {},
+      el('dt', { text: 'extract' }), el('dd', { text: `${t.extracts.map((e) => e.file.replace('.osm.pbf', '')).join('、')}(合計 ${(pbf / 1e6).toFixed(0)} MB)` }),
+      el('dt', { text: '作る時間' }), el('dd', { text: `${t.build_seconds} 秒` }),
+      el('dt', { text: 'tiles の大きさ' }), el('dd', { text: `${(t.tiles_bytes / 1e6).toFixed(0)} MB(${t.tile_files} ファイル、extract の ${(t.tiles_bytes / pbf).toFixed(1)} 倍)` }),
+      el('dt', { text: 'Valhalla' }), el('dd', { text: t.valhalla_version })));
+  } else {
+    $('tiles').textContent = 'tiles の記録がない(make tiles で作る)。';
+  }
+
+  const c = data.candidates;
+  if (c) {
+    $('candidates').append(el('p', { class: 'sub', text: `条件: ${c.requirement}(${c.checked_on} に確認)` }));
+    const list = el('ul');
+    for (const x of c.excluded) {
+      list.append(el('li', {}, el('strong', { text: x.name }), `: ${x.reason} `, el('a', { href: x.source, target: '_blank', rel: 'noopener', text: '出典' })));
+    }
+    $('candidates').append(list);
+  }
+}
+
+function select(i, scroll) {
+  current = i;
+  const p = data.pairs[i];
+  history.replaceState(null, '', `#${p.id}`);
+  document.querySelectorAll('[data-i]').forEach((n) => n.setAttribute('aria-current', String(Number(n.dataset.i) === i)));
+  if (scroll) document.querySelector(`.pair[data-i="${i}"]`).scrollIntoView({ block: 'nearest' });
+
+  $('pair-title').textContent = `${p.category} — ${p.label}`;
+  $('pair-note').textContent = `${p.note} 直線距離は ${km(p.straight_m)} km。`;
+  renderMetrics(p);
+  draw(true);
+}
+
+function renderMetrics(p) {
+  const avail = data.backends.filter((b) => b.available);
+  const outs = avail.map((b) => outcome(p, b.id));
+  const base = outs.find((o) => o && o.ok);
+  const table = $('metrics');
+  table.replaceChildren();
+  table.append(el('thead', {}, el('tr', {}, el('th'), ...avail.map((b) => el('th', {}, swatch(b.id), shortLabel(b))))));
+
+  const row = (name, cell) => el('tr', {}, el('td', { text: name }), ...outs.map((o) => {
+    if (!o) return el('td', { text: '—' });
+    if (!o.ok) return el('td');
+    return cell(o);
+  }));
+  const body = el('tbody');
+  // 失敗した候補は、理由を 1 行目に出す。
+  if (outs.some((o) => o && !o.ok)) {
+    body.append(el('tr', {}, el('td', { text: '結果' }), ...outs.map((o) =>
+      !o ? el('td', { text: '—' }) : o.ok ? el('td', { text: '引けた' }) : el('td', { class: 'fail', text: `失敗 [${o.error_code}] ${o.error}` }))));
+  }
+  body.append(
+    row('道のり', (o) => {
+      const td = el('td', { text: `${km(o.distance_m)} km` });
+      if (base && o !== base) {
+        const d = o.distance_m - base.distance_m;
+        td.append(el('span', { class: 'delta', text: `${d >= 0 ? '+' : '−'}${km(Math.abs(d))} km` }));
+      }
+      return td;
+    }),
+    row('道のり ÷ 直線(circuity)', (o) => el('td', { text: o.circuity.toFixed(2) })),
+    row('始点が動いた距離(snap)', (o) => el('td', { class: o.snap_from_m >= SNAP_ALERT_M ? 'big' : '', text: meters(o.snap_from_m) })),
+    row('終点が動いた距離(snap)', (o) => el('td', { class: o.snap_to_m >= SNAP_ALERT_M ? 'big' : '', text: meters(o.snap_to_m) })),
+    row('フェリーの区間', (o) => {
+      const td = el('td', { text: o.ferry_m ? `${km(o.ferry_m)} km` : 'なし' });
+      if (o.ferry_m) td.append(el('span', { class: 'delta', text: `道のりの ${Math.round(o.ferry_m / o.distance_m * 100)}%` }));
+      return td;
+    }),
+    row('応答時間', (o) => {
+      const td = el('td', { text: `${Math.round(o.elapsed_ms)} ms` });
+      td.append(el('span', { class: 'delta', text: o.backend === 'valhalla' ? '手元・3 回の中央値' : '録ったときの 1 回' }));
+      return td;
+    }),
+    row('折れ線の点の数', (o) => el('td', { text: o.points.toLocaleString() })),
+  );
+  table.append(body);
+
+  const warnings = $('warnings');
+  warnings.replaceChildren();
+  outs.filter((o) => o && o.warnings).forEach((o) => o.warnings.forEach((w) =>
+    warnings.append(el('div', { class: 'warn', text: `⚠ ${label(o.backend)}: ${w}` }))));
+}
+
+// 地図が、カードの横に線を置けるだけ広いか。
+const wide = () => $('map').clientWidth > 1000;
+
+function draw(fit) {
+  if (!mapReady) return;
+  const p = data.pairs[current];
+  const from = [p.from.lon, p.from.lat], to = [p.to.lon, p.to.lat];
+  const bounds = new maplibregl.LngLatBounds(from, from).extend(to);
+  const line = (coords) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} });
+
+  for (const b of data.backends) {
+    const o = outcome(p, b.id);
+    const show = o && o.ok && !hidden.has(b.id);
+    map.getSource(`route-${b.id}`).setData({ type: 'FeatureCollection', features: show ? [line(o.path)] : [] });
+    map.getSource(`snap-${b.id}`).setData({ type: 'FeatureCollection',
+      features: show ? [line([from, o.path[0]]), line([o.path[o.path.length - 1], to])] : [] });
+    if (show) o.path.forEach((c) => bounds.extend(c));
+  }
+
+  markers.splice(0).forEach((m) => m.remove());
+  for (const [lngLat, text, title] of [[from, '始', '渡した始点'], [to, '終', '渡した終点']]) {
+    markers.push(new maplibregl.Marker({ element: el('div', { class: 'pin', title, text }) }).setLngLat(lngLat).addTo(map));
+  }
+  if (fit) map.fitBounds(bounds, { padding: { top: 70, bottom: 70, right: 70, left: wide() ? 540 : 70 }, duration: 500, maxZoom: 14 });
+}
+</script>
+</body>
+</html>

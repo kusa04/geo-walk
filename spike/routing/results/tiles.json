@@ -1,0 +1,14 @@
+{
+  "image": "ghcr.io/valhalla/valhalla:latest",
+  "image_id": "sha256:67bc832c53fd4b4b486c3d20898a195bfff301bad007544f31b0e7762e25e622",
+  "valhalla_version": "3.9.3-478164b66",
+  "built_at": "2026-12-23T09:15:53Z",
+  "build_seconds": 63,
+  "tiles_bytes": 526843904,
+  "tile_files": 782,
+  "extracts": [
+    { "file": "estonia.osm.pbf", "bytes": 125343230 },
+    { "file": "latvia.osm.pbf", "bytes": 142263965 },
+    { "file": "shikoku.osm.pbf", "bytes": 93157420 }
+  ]
+}

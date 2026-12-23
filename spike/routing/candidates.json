@@ -1,0 +1,53 @@
+{
+  "checked_on": "2026-12-23",
+  "requirement": "経路(折れ線と道のり)を、サーバー(S3)と端末に、期限なしで保存してよいこと。README は経路を S3 に置き、leg を端末に持ち続ける設計になっている。",
+  "kept": [
+    {
+      "name": "Valhalla(自前)",
+      "reason": "データは OpenStreetMap(ODbL)。保存に制限はない。",
+      "source": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "name": "openrouteservice",
+      "reason": "FAQ が「応答を保存して使い回すことを勧める」と書いている。無料の Standard plan で商用も可。Directions は 1 日 2,000 回・毎分 40 回。結果のライセンスは CC BY-SA 4.0。キーはサーバーに置く決まり。",
+      "source": "https://account.heigit.org/info/faq-and-contact"
+    },
+    {
+      "name": "Geoapify",
+      "reason": "製品ページが「open data に基づくので、結果は保存・再配布できる」と書いている。規約の本文には保存の記載がない。無料プランの商用利用は、料金ページでは可、規約では「制限つき・要問い合わせ」で食い違う。採るなら書面で確かめる。",
+      "source": "https://www.geoapify.com/routing-api/"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Google Routes API",
+      "reason": "保存できるのは緯度と経度だけで、30 日まで。Google 以外の地図と一緒に使うことも禁じている。",
+      "source": "https://cloud.google.com/maps-platform/terms/maps-service-terms"
+    },
+    {
+      "name": "Mapbox Directions API",
+      "reason": "Product Terms 2.10.1 が、Navigation API の結果の保存を禁じている(Customer shall not export, download, cache or store results from any request to a Navigation API)。",
+      "source": "https://www.mapbox.com/legal/product-terms"
+    },
+    {
+      "name": "Stadia Maps",
+      "reason": "規約 8 条がサーバー側の保存を禁じ、端末側も HTTP の cache header か 7 日までに限っている。無料プランは非商用のみ。",
+      "source": "https://stadiamaps.com/terms-of-service/"
+    },
+    {
+      "name": "GraphHopper Directions API",
+      "reason": "規約 5.2 が認めるのは、端末側の一時的な保存だけ。無料プランは非商用のみ。",
+      "source": "https://www.graphhopper.com/terms/"
+    },
+    {
+      "name": "Amazon Location Service",
+      "reason": "Service Terms 82.4(a) が保存を禁じ、経路の例外は HERE か Esri を使うときの 30 日まで(2026-12-04 版の原文で確認)。HERE は、日本のデータの保存(82.5.a)と、他社の地図に経路を重ねること(82.5.b)も禁じている。82.4 は Open Data(OpenStreetMap)の提供元には及ばないが、Open Data が出しているのは地図だけで、経路は引けない(経路の提供元として選べるのは Esri・Grab・HERE)。",
+      "source": "https://aws.amazon.com/service-terms/"
+    },
+    {
+      "name": "TomTom Routing API",
+      "reason": "規約の本文を読めず、保存してよいかを確かめられなかった。",
+      "source": "https://developer.tomtom.com/terms-and-conditions"
+    }
+  ]
+}

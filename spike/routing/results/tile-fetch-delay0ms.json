@@ -1,0 +1,115 @@
+{
+  "delay_ms": 0.0,
+  "rows": [
+    {
+      "id": "ee-city",
+      "ok": true,
+      "cold_ms": 262,
+      "warm_ms": 48,
+      "tiles": 8,
+      "mb": 36.0,
+      "max_mb": 15.8,
+      "missing": 0
+    },
+    {
+      "id": "jp-city",
+      "ok": true,
+      "cold_ms": 168,
+      "warm_ms": 31,
+      "tiles": 7,
+      "mb": 37.6,
+      "max_mb": 12.9,
+      "missing": 0
+    },
+    {
+      "id": "ee-bog",
+      "ok": true,
+      "cold_ms": 81,
+      "warm_ms": 9,
+      "tiles": 6,
+      "mb": 9.6,
+      "max_mb": 3.8,
+      "missing": 0
+    },
+    {
+      "id": "ee-lake",
+      "ok": true,
+      "cold_ms": 101,
+      "warm_ms": 10,
+      "tiles": 9,
+      "mb": 11.9,
+      "max_mb": 3.8,
+      "missing": 0
+    },
+    {
+      "id": "jp-mountain",
+      "ok": true,
+      "cold_ms": 100,
+      "warm_ms": 7,
+      "tiles": 6,
+      "mb": 23.0,
+      "max_mb": 7.1,
+      "missing": 0
+    },
+    {
+      "id": "ee-island",
+      "ok": true,
+      "cold_ms": 66,
+      "warm_ms": 4,
+      "tiles": 7,
+      "mb": 5.1,
+      "max_mb": 2.4,
+      "missing": 0
+    },
+    {
+      "id": "jp-bridges",
+      "ok": true,
+      "cold_ms": 94,
+      "warm_ms": 14,
+      "tiles": 8,
+      "mb": 14.9,
+      "max_mb": 4.7,
+      "missing": 0
+    },
+    {
+      "id": "ee-ferry",
+      "ok": true,
+      "cold_ms": 63,
+      "warm_ms": 3,
+      "tiles": 6,
+      "mb": 4.5,
+      "max_mb": 2.4,
+      "missing": 0
+    },
+    {
+      "id": "jp-ferry",
+      "ok": true,
+      "cold_ms": 115,
+      "warm_ms": 4,
+      "tiles": 6,
+      "mb": 33.0,
+      "max_mb": 12.9,
+      "missing": 0
+    },
+    {
+      "id": "ee-lv-border",
+      "ok": true,
+      "cold_ms": 95,
+      "warm_ms": 12,
+      "tiles": 8,
+      "mb": 14.5,
+      "max_mb": 5.3,
+      "missing": 0
+    },
+    {
+      "id": "jp-extract-edge",
+      "ok": true,
+      "cold_ms": 98,
+      "warm_ms": 15,
+      "tiles": 9,
+      "mb": 14.9,
+      "max_mb": 4.7,
+      "missing": 0
+    }
+  ]
+}

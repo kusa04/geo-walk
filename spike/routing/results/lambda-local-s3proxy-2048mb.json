@@ -1,0 +1,127 @@
+{
+  "tiles": "data/tiles",
+  "memory_limit_mb": 2048,
+  "rows": [
+    {
+      "id": "ee-city",
+      "status": 200,
+      "init_ms": 205,
+      "cold_ms": 1050,
+      "warm_ms": 35,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 152,
+      "response_kb": 37
+    },
+    {
+      "id": "jp-city",
+      "status": 200,
+      "init_ms": 73,
+      "cold_ms": 376,
+      "warm_ms": 136,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 157,
+      "response_kb": 27
+    },
+    {
+      "id": "ee-bog",
+      "status": 200,
+      "init_ms": 25,
+      "cold_ms": 119,
+      "warm_ms": 8,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 89,
+      "response_kb": 12
+    },
+    {
+      "id": "ee-lake",
+      "status": 200,
+      "init_ms": 27,
+      "cold_ms": 147,
+      "warm_ms": 10,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 95,
+      "response_kb": 26
+    },
+    {
+      "id": "jp-mountain",
+      "status": 200,
+      "init_ms": 15,
+      "cold_ms": 221,
+      "warm_ms": 8,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 110,
+      "response_kb": 27
+    },
+    {
+      "id": "ee-island",
+      "status": 200,
+      "init_ms": 26,
+      "cold_ms": 93,
+      "warm_ms": 4,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 74,
+      "response_kb": 13
+    },
+    {
+      "id": "jp-bridges",
+      "status": 200,
+      "init_ms": 16,
+      "cold_ms": 195,
+      "warm_ms": 15,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 99,
+      "response_kb": 21
+    },
+    {
+      "id": "ee-ferry",
+      "status": 200,
+      "init_ms": 25,
+      "cold_ms": 86,
+      "warm_ms": 4,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 69,
+      "response_kb": 10
+    },
+    {
+      "id": "jp-ferry",
+      "status": 200,
+      "init_ms": 24,
+      "cold_ms": 333,
+      "warm_ms": 4,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 142,
+      "response_kb": 6
+    },
+    {
+      "id": "ee-lv-border",
+      "status": 200,
+      "init_ms": 25,
+      "cold_ms": 146,
+      "warm_ms": 12,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 98,
+      "response_kb": 25
+    },
+    {
+      "id": "jp-extract-edge",
+      "status": 200,
+      "init_ms": 28,
+      "cold_ms": 227,
+      "warm_ms": 15,
+      "tiles": 0,
+      "fetched_mb": 0.0,
+      "memory_mb": 102,
+      "response_kb": 23
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+[
+  { "id": "tokyo-kichijoji", "category": "密な街", "label": "東京駅 → 吉祥寺駅", "note": "都心を横切る。", "from": { "lon": 139.7671, "lat": 35.6812 }, "to": { "lon": 139.5797, "lat": 35.7031 } },
+  { "id": "tokyo-yokohama", "category": "密な街", "label": "東京駅 → 横浜駅", "note": "都心から南へ。", "from": { "lon": 139.7671, "lat": 35.6812 }, "to": { "lon": 139.622, "lat": 35.466 } },
+  { "id": "shinjuku-omiya", "category": "密な街", "label": "新宿駅 → 大宮駅", "note": "都心から北へ。", "from": { "lon": 139.7005, "lat": 35.6896 }, "to": { "lon": 139.6239, "lat": 35.9064 } },
+  { "id": "shibuya-funabashi", "category": "密な街", "label": "渋谷駅 → 船橋駅", "note": "都心を東へ抜ける。", "from": { "lon": 139.7016, "lat": 35.658 }, "to": { "lon": 139.9853, "lat": 35.7017 } },
+  { "id": "chichibu-yorii", "category": "山あい", "label": "秩父駅 → 寄居駅", "note": "同じ extract の中の、道の少ない土地。", "from": { "lon": 139.0853, "lat": 35.9906 }, "to": { "lon": 139.1936, "lat": 36.118 } }
+]
