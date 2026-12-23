@@ -22,7 +22,8 @@
 - [x] モックを Flutter でなぞる spike(2026-12-20: `app/lib/mock/`。捨てコード。分かったことは [app/lib/mock/README.md](app/lib/mock/README.md))
 - [x] サーバーの雛形のエンドポイントを新しい設計に合わせる(`POST /journey` を外し、`POST /spawn` と `POST /legs` を置く)
 - [x] HealthKit の capability を足し、署名チームを渡せるようにする(チーム ID はリポジトリに入れず、`.env` の `FLUTTER_XCODE_DEVELOPMENT_TEAM` で渡す)
-- [ ] Google Cloud プロジェクトを作り、Street View Static API のキーを発行する(API の制限を付け、有料 SKU のクォータに上限を置く)
+- [x] Street View の出し方を見直す(2026-12-23: 静止画 1 枚をやめ、Maps Embed API を WebView に埋め込む。`GET /streetview` を外す)
+- [ ] Google Cloud プロジェクトを作り、API キーを 2 本発行する(アプリ用は Maps Embed API だけ、サーバー用は Street View Static API だけに制限する。有料 SKU のクォータに上限を置く)
 - [x] ライセンスを決める(付けない。リポジトリは CI を無料で回すために public のままにするが、ソースを使ってよいという許可は出さない)
 
 ## 1. API の形を決める
@@ -156,13 +157,17 @@ leg を作る中心の部品で、構成と費用を左右するので先に決�
 
 ## 13. アプリ内の Street View
 
-- [ ] Street View の画像を保存・再利用してよい範囲を、Google の規約で確かめる
-- [ ] `GET /streetview` の入出力を OpenAPI に足す。API キーはサーバーに置く
-- [ ] 現在地の座標と進行方向から画像を 1 枚取る
+Maps Embed API の Street View モードを、WebView に埋め込む(docs/decisions.md の項目 14)。
+
+- [x] Google の規約を確かめる(画像は保存しない。Google 以外の地図と同じ画面に出さない。WebView での利用を禁じる条項はない)
+- [x] キーを付けた Embed API で、隣の地点へ進めるかを WebView で確かめる(2026-12-23: iOS シミュレータの WKWebView で、表示も移動もできた。HTML をアプリに同梱して読む形でも通った。Flutter の `webview_flutter` でも表示できた。モックの眼のボタンに繋いである)
+- [ ] キーに読み込み元の制限をかけたまま、WebView から通る HTML の読み込み方を決める(制限なしのキーでは、配信元なし・https の基準 URL つきのどちらでも通った)
+- [ ] 現在地の座標と進行方向から Street View を開く
 - [ ] 画像がない地点の扱い。スポーン地点と違い、道の途中は画像があるとは限らない
-- [ ] 眼のボタンから開く画面と、沿道の場所や宿場から開く経路
-- [ ] Google のロゴと著作権表示
-- [ ] 費用の上限を決める(月の無料枠を超えないための歯止め)
+- [ ] 眼のボタンから開く画面と、沿道の場所や宿場から開く経路。地図(MapLibre)と同じ画面には出さない
+- [ ] Google のロゴと著作権表示を、アプリの部品で隠さない
+- [ ] アプリの利用規約に、Google Maps の機能を含むことと、Google の追加規約・プライバシーポリシーが適用されることを書く
+- [ ] 規約 3.2.3(e)(Google 以外の地図と「一緒に、または近くで」使わない)について、別の画面に出せば足りるかを Google に問い合わせるかを決める
 
 ## 14. デプロイ
 
