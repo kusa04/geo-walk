@@ -2,8 +2,8 @@
   "candidates": [
     {
       "to": {
-        "name": "Tjörnbron",
-        "town": "Stenungsund",
+        "name": { "ja": "チョルン橋", "en": "Tjörn Bridge" },
+        "town": { "ja": "ステヌングスンド", "en": "Stenungsund" },
         "country_code": "SE",
         "location": { "lon": 11.82, "lat": 58.07 }
       },
@@ -17,8 +17,8 @@
     },
     {
       "to": {
-        "name": "Ströms slussar",
-        "town": "Lilla Edet",
+        "name": { "ja": "Ströms slussar", "en": "Ströms slussar" },
+        "town": { "ja": "リッラ・エーデット", "en": "Lilla Edet" },
         "country_code": "SE",
         "location": { "lon": 12.12, "lat": 58.13 }
       },
@@ -33,7 +33,7 @@
     },
     {
       "to": {
-        "name": "Hålanda kyrka",
+        "name": { "ja": "Hålanda Church", "en": "Hålanda Church" },
         "town": null,
         "country_code": "SE",
         "location": { "lon": 12.2, "lat": 57.99 }

@@ -12,6 +12,7 @@ using OpenAPI;
  *
  * - 座標は WGS84 の度。どこでも経度、緯度の順に書く。1 点は `{"lon": ..., "lat": ...}`、折れ線は `[経度, 緯度]` の列で表す(GeoJSON と同じ順)
  * - 距離は m の整数、方角は北を 0 として時計回りの度
+ * - 名所と街の名前は、日本語と英語の両方を返す(`{"ja": ..., "en": ...}`)。どちらを出すかは、アプリが端末の言語で決める。API は言語を受け取らない
  * - 国は ISO 3166-1 alpha-2、地域は ISO 3166-2 のコードで返す。国の名前と国旗は、アプリがコードから出す
  * - あとからフィールドが増えることがあるので、知らないフィールドは無視する
  * - サーバーは状態を持たない。同じリクエストには同じ答えを返す(外部サービスのデータが変わった場合を除く)
@@ -83,7 +84,7 @@ model SpawnResponse {
   location: Point;
 
   /** 街の名前。街の外なら null。 */
-  town: string | null;
+  town: LocalizedName | null;
 
   country_code: CountryCode;
 }
@@ -141,11 +142,10 @@ model Leg {
 /** 宿場。leg の終点になる名所。 */
 model Waypoint {
   /** 名所の名前。 */
-  @minLength(1)
-  name: string;
+  name: LocalizedName;
 
   /** 名所がある街の名前。街の外なら null。 */
-  town: string | null;
+  town: LocalizedName | null;
 
   country_code: CountryCode;
 
@@ -166,6 +166,20 @@ model Region {
 }
 
 // ---------- 共通の型 ----------
+
+/**
+ * 日本語と英語の名前。どちらも必ず入っているので、アプリは選んだ方をそのまま出せる。
+ * その言葉の名前がデータにないときは、サーバーが別の言葉の名前で埋める。
+ */
+model LocalizedName {
+  /** 日本語の名前。なければ英語の名前、それもなければ現地の言葉の名前が入る。 */
+  @minLength(1)
+  ja: string;
+
+  /** 英語の名前。なければ現地の言葉の名前が入る。 */
+  @minLength(1)
+  en: string;
+}
 
 /** 現地(旅先)の 1 点。 */
 model Point {

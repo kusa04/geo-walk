@@ -1,5 +1,5 @@
 {
   "location": { "lon": 11.97, "lat": 57.7 },
-  "town": "Göteborg",
+  "town": { "ja": "ヨーテボリ", "en": "Gothenburg" },
   "country_code": "SE"
 }
