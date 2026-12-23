@@ -8,6 +8,7 @@ import '../journey.dart';
 import '../spawn/camera.dart' show focus, streetPxPerM;
 import '../spawn/world_painter.dart'
     show paintGoalPin, paintHere, paintSpawnFlag;
+import '../streetview/dive_camera.dart';
 import '../tokens.dart';
 import '../widgets.dart';
 
@@ -41,13 +42,35 @@ const Map<PoiKind, String> poiIcons = {
 
 /// 街路の段。現在地が中心で、縮尺は 200 m。index.html の `streetMap()` に当たる。
 class StreetPainter extends CustomPainter {
-  StreetPainter(this.journey, this.tokens) : super(repaint: journey);
+  StreetPainter(this.journey, this.tokens, {this.camera, this.standing = true})
+    : super(repaint: journey);
 
   final Journey journey;
   final MockTokens tokens;
 
+  /// Street View へ降りていく途中のカメラ。null なら、ふだんの真上からの地図。
+  ///
+  /// カメラがあるときは、地面(区画、道、道のり)を透視つきで寝かせて描き、
+  /// 立っているもの(旗、印)は寝かせずに、その足もとの位置に立てて描く。
+  final DiveCamera? camera;
+
+  /// 立っているもの(旗、印)を描くか。流れるぼかしを重ねるときは、地面だけを描く
+  /// (旗まで重ねると、ぼけずに何枚にも見えてしまう)。
+  final bool standing;
+
   /// 区画の「上」は、宿場の方角から 4 度だけ左に傾けてある。
   static const double _tilt = -4 * math.pi / 180;
+
+  /// いまの進行方向を、画面の真上に向けるために地図を回す量(ラジアン)。
+  /// Street View は進行方向を向いて開くので、降りきるまでにこれだけ回しておく。
+  static double turnToFace(Journey journey) {
+    final m = journey.progress * 1000;
+    final d = streetAt(m + 40) - streetAt(m);
+    if (d.distance == 0) return 0;
+    // 街の座標での向きに、区画の傾きを足したものが、画面での向き。
+    final onScreen = math.atan2(d.dx, -d.dy) + _tilt;
+    return -onScreen;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -66,7 +89,18 @@ class StreetPainter extends CustomPainter {
 
     canvas.drawRect(Offset.zero & size, Paint()..color = tokens.land);
 
-    const reach = 1200.0;
+    final cam = camera == null || camera!.atRest ? null : camera;
+    if (cam != null) {
+      canvas
+        ..save()
+        ..transform(cam.ground.storage)
+        ..clipRect(cam.groundClip);
+    }
+
+    // 引いているときは、画面の端まで足りるように、描く範囲を広げる。
+    final reach = cam == null || cam.scale >= 1
+        ? 1200.0
+        : math.min(3200.0, 1200 / cam.scale);
     for (final r in parksAround(me, reach)) {
       canvas.drawPath(
         Path()..addPolygon(
@@ -124,34 +158,156 @@ class StreetPainter extends CustomPainter {
       6,
     );
 
+    // 寄ったら、地面の細部を出す(semantic zoom)。
+    if (cam != null && cam.detail > 0) _paintDetail(canvas, at, me, cam.detail);
+
+    if (cam != null) {
+      canvas.restore();
+      _paintHaze(canvas, size, cam);
+    }
+
+    if (!standing) return;
+    // ここから先は、地面に立っているもの。カメラがあるときは、寝かせずに立てて描く。
+    void stand(Offset foot, void Function() draw) {
+      if (cam == null) return draw();
+      final k = cam.sizeAt(foot);
+      final p = cam.project(foot);
+      // カメラの後ろか、地平線より上に出てしまうものは描かない。
+      if (k <= 0 || p.dy < cam.horizonY || p.dy > size.height + 200) return;
+      canvas
+        ..save()
+        ..translate(p.dx - foot.dx * k, p.dy - foot.dy * k)
+        ..scale(k);
+      draw();
+      canvas.restore();
+    }
+
     // leg の始点の輪。最初の leg では、そこがスポーン地点なので、挿した旗も立てる。
     if (m < 1500) {
       final p = at(streetAt(0));
-      canvas
-        ..drawCircle(p, 6, Paint()..color = Colors.white)
-        ..drawCircle(p, 6, _stroke(tokens.start, 3));
-      if (journey.passed.isEmpty) paintSpawnFlag(canvas, p);
+      stand(p, () {
+        canvas
+          ..drawCircle(p, 6, Paint()..color = Colors.white)
+          ..drawCircle(p, 6, _stroke(tokens.start, 3));
+        if (journey.passed.isEmpty) paintSpawnFlag(canvas, p);
+      });
     }
     // 次の宿場が近ければ、その印。
     final goalM = journey.leg.km * 1000;
     if ((goalM - m).abs() < 1400) {
-      paintGoalPin(canvas, at(streetAt(goalM)), tokens);
+      final p = at(streetAt(goalM));
+      stand(p, () => paintGoalPin(canvas, p, tokens));
     }
 
     for (final poi in journey.todayPois) {
-      _paintPoi(canvas, poi, at);
+      final p = _poiAt(poi, at);
+      stand(p, () => _paintPoi(canvas, poi, p));
     }
-    paintHere(canvas, focus, tokens);
+    // 現在地の印。降りていくと、足もとへ沈んで画面の下へ出ていく。
+    stand(focus, () => paintHere(canvas, focus, tokens));
   }
 
-  /// 沿道の場所の印。道から 22px 離して置く。
-  void _paintPoi(Canvas canvas, Poi poi, Offset Function(Offset) at) {
+  /// 車線の破線と、横断歩道。現在地のまわり 220 m だけ描く。
+  void _paintDetail(
+    Canvas canvas,
+    Offset Function(Offset) at,
+    Offset me,
+    double alpha,
+  ) {
+    const near = 220.0, lane = Color(0xFFD8D2C4);
+    final marks = Path();
+    void seg(Offset a, Offset b) {
+      final p = at(a), q = at(b);
+      marks
+        ..moveTo(p.dx, p.dy)
+        ..lineTo(q.dx, q.dy);
+    }
+
+    final i0 = ((me.dx - near) / block).ceil(),
+        i1 = ((me.dx + near) / block).floor();
+    final j0 = ((me.dy - near) / block).ceil(),
+        j1 = ((me.dy + near) / block).floor();
+    // 道の幅(m)。4 本に 1 本は太い通り。
+    double width(int n) => (n % 4 == 0 ? 9 : 5) / streetPxPerM;
+
+    // 車線の破線。3 m 描いて 5 m あける。交差点の中は描かない。
+    for (var i = i0; i <= i1; i++) {
+      for (var y = me.dy - near; y < me.dy + near; y += 8) {
+        final j = (y / block).round();
+        if ((y + 1.5 - j * block).abs() < width(j) / 2 + 6) continue;
+        seg(Offset(i * block, y), Offset(i * block, y + 3));
+      }
+    }
+    for (var j = j0; j <= j1; j++) {
+      for (var x = me.dx - near; x < me.dx + near; x += 8) {
+        final i = (x / block).round();
+        if ((x + 1.5 - i * block).abs() < width(i) / 2 + 6) continue;
+        seg(Offset(x, j * block), Offset(x + 3, j * block));
+      }
+    }
+    // 横断歩道。交差点の 4 つの口に、道と同じ向きの縞を並べる。
+    for (var i = i0; i <= i1; i++) {
+      for (var j = j0; j <= j1; j++) {
+        final c = Offset(i * block, j * block);
+        final wi = width(i), wj = width(j);
+        for (final side in const [-1.0, 1.0]) {
+          // 縦の道を渡る口(交差点の上下)。縞は縦向きで、横に並ぶ。
+          for (var x = -wi * 0.38; x <= wi * 0.38; x += 1.3) {
+            final y = side * (wj / 2 + 2.5);
+            seg(c + Offset(x, y), c + Offset(x, y + side * 3));
+          }
+          // 横の道を渡る口(交差点の左右)。
+          for (var y = -wj * 0.38; y <= wj * 0.38; y += 1.3) {
+            final x = side * (wi / 2 + 2.5);
+            seg(c + Offset(x, y), c + Offset(x + side * 3, y));
+          }
+        }
+      }
+    }
+    canvas.drawPath(
+      marks,
+      _stroke(
+        lane.withValues(alpha: alpha),
+        0.45 * streetPxPerM,
+        StrokeCap.butt,
+      ),
+    );
+  }
+
+  /// 地平線より上の空と、遠くのかすみ。傾いたときだけ出る。
+  void _paintHaze(Canvas canvas, Size size, DiveCamera cam) {
+    final horizon = cam.horizonY, haze = cam.haze;
+    if (haze <= 0 || horizon < -200) return;
+    final sky = Rect.fromLTRB(0, 0, size.width, math.max(0, horizon));
+    if (!sky.isEmpty) canvas.drawRect(sky, Paint()..color = tokens.land);
+    // 地平線から下へ、かすみを薄くしていく。遠くの地面の切れ目を隠す。
+    final fog = Rect.fromLTRB(0, horizon, size.width, horizon + 220);
+    canvas.drawRect(
+      fog,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            tokens.land.withValues(alpha: haze),
+            tokens.land.withValues(alpha: 0),
+          ],
+        ).createShader(fog),
+    );
+  }
+
+  /// 沿道の場所の印の位置。道から 22px 離して置く。
+  Offset _poiAt(Poi poi, Offset Function(Offset) at) {
     final a = at(streetAt(poi.at * 1000)), b = at(streetAt(poi.at * 1000 + 30));
     final d = b - a, n = d.distance == 0 ? 1.0 : d.distance;
-    final p = Offset(
+    return Offset(
       a.dx - d.dy / n * 22 * poi.side,
       a.dy + d.dx / n * 22 * poi.side,
     );
+  }
+
+  /// 沿道の場所の印。
+  void _paintPoi(Canvas canvas, Poi poi, Offset p) {
     canvas
       ..drawCircle(p, 14, Paint()..color = tokens.surface)
       ..drawCircle(p, 13.25, _stroke(tokens.ink, 1.5));
@@ -165,7 +321,8 @@ class StreetPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(StreetPainter old) => old.journey != journey;
+  bool shouldRepaint(StreetPainter old) =>
+      old.journey != journey || old.camera != camera;
 }
 
 /// 次の宿場が街路の段の画面の外にあるとき、札を出す位置と、矢印の向き(ラジアン)。

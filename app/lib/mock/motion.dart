@@ -79,26 +79,61 @@ abstract final class Motion {
   /// 加速して去る。wipe の縁が通って、国旗が消えるとき。
   static const Cubic exit = Cubic(0.4, 0, 1, 1);
 
-  // ---- Street View へのダイブ(index.html の dive と hero) ----
-  /// 地図が現在地へ寄る。加速しながら 9 倍まで寄り、5px ぼける。
-  static const Duration diveMs = Duration(milliseconds: 460);
-  static const Cubic dive = Cubic(0.6, 0, 0.85, 0.3);
-  static const double diveScale = 9;
-  static const double diveBlur = 5;
+  // ---- Street View へのダイブ ----
+  // 手本(index.html)のダイブは、地図の層を 460ms で 9 倍に拡大するだけ(zoom)。
+  // ここでは、カメラが現在地へ降りていく動き(dolly)として作り直した。値は手本にはない。
 
-  /// 現在地から円が開いて、風景が出る。半径 20px から、画面を覆うまで。
-  static const Duration revealMs = Duration(milliseconds: 640);
-  static const Cubic reveal = Cubic(0.22, 1, 0.36, 1);
-  static const double revealFrom = 20;
-  static const double revealTo = 1100;
+  /// 降下の進み方。加速して降り、地面の手前で減速して止まる。
+  static const Cubic dive = Cubic(0.55, 0, 0.3, 1);
 
-  /// ページを読み終えてから、円を開きはじめるまでの待ち。
-  /// 手本にはない(手本の風景は絵なので、待たずに出せる)。WebView は画面に載ってからで
-  /// ないと風景を描かない。シミュレータで測ると、読み終えた合図は風景が出そろうのと
-  /// ほぼ同時に来るので、そのあと 1 拍だけ置く。
+  /// [dive] の、いちばん急なところの傾き。速さを 0〜1 にそろえるのに使う。
+  static const double diveTopSlope = 2.77;
+
+  /// 降りきったときの、地面の倍率。
+  static const double diveScale = 7;
+
+  /// 溜めで引く量。2 の -0.2 乗(0.87 倍)まで引く。スポーンの飛行と同じ。
+  static const double divePull = 0.2;
+  static const double diveAntMs = 140;
+
+  /// 降下の長さ(ms)。寄る量(倍率の自然対数)1 あたり。街路の段からなら 0.8 秒ほどになる。
+  static const double diveMsPerLog = 380;
+
+  /// 区間・全体の段から押したとき、街路の段まで寄るのにかける時間と、その間の倍率。
+  static const double diveRegionMs = 560;
+  static const double diveRegionScale = 2.6;
+
+  /// 降りきったときのカメラの傾き(60 度)。
+  static const double divePitch = 60 * 3.141592653589793 / 180;
+
+  /// 透視の強さ。視点から画面までの距離(px)。
+  static const double diveFocal = 900;
+
+  /// 降りきったとき、現在地を画面のどこに置くか。足もとなので、下の縁あたり。
+  static const Offset diveAnchor = Offset(195, 800);
+
+  /// 立っているもの(旗、印)を、どこまで大きくするか。
+  static const double diveStandMax = 3.2;
+
+  /// 札やボタンを、外へ押し出すときの倍率。
+  static const double diveHudScale = 4.6;
+
+  /// 降りきったあと、地図をかすみに溶かしてから、風景を出す。
+  static const Duration arriveMs = Duration(milliseconds: 620);
+
+  /// [arriveMs] のうち、地図をかすみに溶かすのに使う割合。残りで風景を出す。
+  static const double arriveFog = 0.32;
+
+  /// 風景を出すときの、はじめの倍率。少し寄った状態から、引いて落ち着く。
+  static const double arriveScale = 1.12;
+  static const Cubic arrive = Cubic(0.22, 1, 0.36, 1);
+
+  /// ページを読み終えてから、風景を出しはじめるまでの待ち。
+  /// WebView は画面に載ってからでないと風景を描かない。シミュレータで測ると、読み終えた
+  /// 合図は風景が出そろうのとほぼ同時に来るので、そのあと 1 拍だけ置く。
   static const Duration revealSettle = Duration(milliseconds: 300);
 
-  /// 読み終えるのを待つ上限。これを過ぎたら、届いていなくても開く。
+  /// 読み終えるのを待つ上限。これを過ぎたら、届いていなくても出す。
   /// シミュレータでは、読み終えるまでに 5〜9 秒かかった(実機では未計測)。
   static const Duration revealLimit = Duration(seconds: 12);
 

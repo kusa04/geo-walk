@@ -7,7 +7,7 @@ import 'street_view_session.dart';
 
 /// Street View だけを出す入口。WebView からの読み込みが通るかを確かめるのに使う。
 ///
-/// 起動するとすぐ読みはじめ、届いたら画面の中央から円が開く(マップの眼のボタンと同じ出し方)。
+/// 起動するとすぐ読みはじめ、届いたら、かすみが晴れて風景が出る(マップの眼のボタンと同じ出し方)。
 /// `flutter run -t lib/mock/streetview/main.dart --dart-define-from-file=../.env`
 void main() => runApp(
   MaterialApp(
@@ -41,14 +41,8 @@ class _OpenerState extends State<_Opener> {
           (_) =>
               debugPrint('Street View: 読み込みに ${watch.elapsedMilliseconds}ms'),
         );
-    await Navigator.of(context).push(
-      streetViewRoute(
-        session: session,
-        origin: MediaQuery.sizeOf(context).center(Offset.zero),
-        veil: t.land,
-        dot: t.accent,
-      ),
-    );
+    await Navigator.of(context)
+        .push(streetViewRoute(session: session, haze: t.land));
   }
 
   @override
