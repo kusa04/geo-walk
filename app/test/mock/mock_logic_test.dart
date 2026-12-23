@@ -9,6 +9,8 @@ import 'package:spawnwalk/mock/motion.dart';
 import 'package:spawnwalk/mock/spawn/camera.dart';
 import 'package:spawnwalk/mock/spawn/phase.dart';
 import 'package:spawnwalk/mock/spawn/spawn_controller.dart';
+import 'package:spawnwalk/mock/spawn/title_flags.dart';
+import 'package:spawnwalk/mock/spawn/title_plan.dart';
 
 void main() {
   group('モックの JavaScript と同じ値になる', () {
@@ -27,6 +29,28 @@ void main() {
       expect(r(), closeTo(0.5663226493634284, 1e-15));
       expect(r(), closeTo(0.36011716164648533, 1e-15));
       expect(r(), closeTo(0.0705908453091979, 1e-15));
+    });
+  });
+
+  group('title sequence の ping', () {
+    test('場所と順番が、spawn.html の planTitle() と同じになる', () {
+      // 比べる相手は、docs/mock/export-flags.sh が spawn.html から書き出した値。
+      final plan = planTitle(camX: mercX(68));
+      expect(plan.camX, closeTo(jsTitleCamX, 1e-12));
+      expect(plan.pings.map((p) => p.cc), jsTitlePlan.map((p) => p.$1));
+      for (final (i, ping) in plan.pings.indexed) {
+        expect(ping.at.dx, closeTo(jsTitlePlan[i].$2, 1e-6));
+        expect(ping.at.dy, closeTo(jsTitlePlan[i].$3, 1e-6));
+      }
+    });
+
+    test('9 個を、1 か国 1 本ずつ、間隔を詰めながら打つ', () {
+      final pings = planTitle(camX: mercX(68)).pings;
+      expect(pings, hasLength(Motion.ttN));
+      expect(pings.map((p) => p.cc).toSet(), hasLength(Motion.ttN));
+      expect(pings.first.t, Motion.ttPing);
+      expect(pings[1].t - pings[0].t, Motion.ttGap0);
+      expect(pings[8].t - pings[7].t, closeTo(Motion.ttGap1, 1e-9));
     });
   });
 

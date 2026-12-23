@@ -9,7 +9,7 @@ flutter run -t lib/mock/main.dart
 
 範囲は 1 本だけ: スポーン → 着地 → 1 日目 → 歩く → 宿場に着く → 次の宿場を選ぶ。
 
-- データは全部作り物(fake)。通信、保存、歩数の読み取りはしない
+- データは全部作り物(fake)。保存、歩数の読み取りはしない。通信するのは Street View だけ
 - 地図は `CustomPainter` で描く。`maplibre_gl` は使わない
 - 歩数の代わりに、画面の外の操作盤(「1 日ぶん歩く」「宿場まで歩く」)で進める
 - 幅の狭い端末(iPhone など)では画面いっぱいに出る。操作盤は、左の端の黒いつまみから開く。幅の広い画面では、端末の枠の横に操作盤が並ぶ
@@ -29,12 +29,50 @@ flutter run -t lib/mock/main.dart
 | `spawn/phase.dart` | 初回起動の相(sealed class) |
 | `spawn/spawn_controller.dart` | 相を進める。毎フレーム、時刻からカメラと点を決める |
 | `spawn/camera.dart` | カメラ、飛行の計画、スポーン地点のまわりの地形 |
+| `spawn/title_plan.dart` | title sequence の ping を打つ場所と時刻。`spawn.html` の `planTitle()` と同じ計算 |
+| `spawn/title_flags.dart` | 国旗を立てる 42 か国の代表点と、手本と比べるための値。`docs/mock/export-flags.sh` が書き出す |
+| `spawn/title_flag_atlas.dart` | 国旗の画像(`assets/mock/title_flags.png`)を読む |
 | `spawn/world_painter.dart` | 世界地図から街路までを 1 つのカメラで描く。title sequence もここ |
 | `map/map_screen.dart` | マップの画面。札、数字、レール、タブバー、着地後に順に出す仕組み |
 | `map/map_painters.dart` | 街路の段、区間の段、全体の段 |
 | `map/arrival_modal.dart` | 宿場に着いたときのモーダル |
+| `streetview/street_view_session.dart` | Street View を 1 回開くぶんの読み込み。Maps Embed API の iframe を WebView に読ませる |
+| `streetview/dive.dart` | 眼のボタンを押したときの動き。地図のカメラが現在地へ寄り(ダイブ)、円の穴があいた幕が開く |
+| `streetview/street_view_screen.dart` | Street View の画面 |
+| `streetview/main.dart` | Street View だけを出す入口 |
 | `widgets.dart` | ガラスの札、icon(SVG path の読み取り)、rise で出す部品 |
 | `world_land.dart` | 世界の陸地の形。`spawn.html` から書き出したもの |
+
+## Street View
+
+眼のボタンを押すと、現在地の Street View が、地図とは別の画面で開く(Google の規約で、Google 以外の地図と同じ画面には出せない)。
+
+開くときの動きは、`index.html` のダイブと同じ 2 拍。
+
+1. 地図のカメラが現在地へ寄る(460ms、加速、9 倍、5px のぼかし)。絵を引き伸ばさず、寄った状態で描き直す
+2. 画面が替わり、現在地から円が開く(640ms、減速)。円の外は地の色で、地図は見せない
+
+手本と違うところが 1 つある。手本の風景は絵なのですぐ出せるが、WebView は読み込みを待つ必要がある。それで 1 と 2 の間に、幕を閉じたまま現在地の印だけを出して待つ時間が入る。
+
+- 読み込みは、寄りはじめるのと同時に始める。ただし WebView は、画面に載ってからでないと風景を描かない
+- 「ページを読み終えた」合図のあと 300ms で円を開く。シミュレータでは、この合図は風景が出そろうのとほぼ同時に来た
+- 12 秒待っても読み終えなければ、そのまま開く
+- 待っている間、幕は動かさない。輪を広げ続ける版は、下の WebView の読み込みが目に見えて遅くなった
+- WebView(platform view)は切り抜かない。上にかぶせた幕に、円の穴を広げる
+- 閉じるときは、動かさずに地図へ戻る。動きを減らす設定のときは、寄らずにすぐ開く
+
+Maps Embed API のキーが要る。リポジトリには入れず、直下の `.env` に `GOOGLE_MAPS_EMBED_API_KEY=...` と書いて、起動するときに渡す。
+
+```sh
+cd app
+flutter run -t lib/mock/main.dart --dart-define-from-file=../.env
+# Street View の画面だけを出す
+flutter run -t lib/mock/streetview/main.dart --dart-define-from-file=../.env
+```
+
+- キーを渡さないと、画面には案内の文だけが出る
+- ページは HTML の文字列として読ませている(`loadHtmlString`)。配信元がないので、キーに読み込み元の制限をかけると通らなくなるはず。そのときは `--dart-define=STREET_VIEW_BASE_URL=https://...` で基準 URL を渡す(制限をかけた状態では未確認)
+- 作り物の道は街どうしを直線で結んでいるので、道の途中では Street View のない地点に当たることがある
 
 ## 確かめ方
 
@@ -44,14 +82,16 @@ flutter test test/mock
 ```
 
 - `mock_logic_test.dart`: 画面を描かない部分(相の進み方、旅の状態、モックの JavaScript と同じ値になること)。CI でも走る
-- `mock_golden_test.dart`: 描いた絵を、HTML のモックの画像(`docs/mock/screens/00-spawned.png`)と比べる。**macOS でだけ走る**(基準の画像と書体が macOS のものなので。CI では飛ばす)
+- `street_view_test.dart`: Street View を開く地点の計算、iframe の URL、眼のボタンからのダイブと幕、動きを減らす設定。WebView の中身は見ない。CI でも走る
+- `mock_golden_test.dart`: 描いた絵を、HTML のモックの画像と比べる。着地後の画面(`docs/mock/screens/00-spawned.png`)と、title sequence で国旗が立った 1380ms のコマ(`00a-title-flags.png`)。**macOS でだけ走る**(基準の画像と書体が macOS のものなので。CI では飛ばす)
 
 比べ方は「はっきり違う画素の割合」。1 画素の色の差が 48 / 255 を超えた画素を数え、6% 以下なら通す。いまは **3.04%** で、違うのはほとんどが文字の輪郭(1 px ほどのずれ)。
 
 テストを走らせると、`app/build/mock_golden/` に絵が出る。
 
 - `00-spawned.flutter.png` と `00-spawned.diff.png`: 描いた絵と、違う画素を赤くした絵
-- `flow-*.png`: title sequence から着地までの途中のコマ(比べてはいない。目で見る用)
+- `flow-*.png`: title sequence から着地までの途中のコマ(目で見る用。`flow-1-title-flags` だけは手本と比べている)
+- `dive-*.png`: 眼のボタンを押してから Street View が開くまでのコマ(目で見る用)
 - `walk-*.png`: 歩いたあと、到着、次の leg、全体の段
 
 ## 難しかった点
@@ -79,10 +119,10 @@ flutter test test/mock
 
 ### 省いたところ
 
-- **title sequence**: ping に国旗を立てていない。ping の場所は手で置いた 9 点で固定(モックは 42 か国から散るように選ぶ)。wordmark は案 a(太さ 700)だけ
+- **title sequence**: wordmark は案 a(太さ 700)だけ。コントラストを上げる設定のときに国旗を出さない、という分岐はない
 - **スポーン**: seed がなく、場所はヨーテボリだけ。応答が遅い・失敗する場合、「やり直す」がない。画面を押して飛ばす操作がない
-- **reduced motion**: `MediaQuery.disableAnimations` を見ていない。コントラストを上げる設定も見ていない
-- **画面**: プロフィール、一覧のシート、Street View、「開いたときの札」はない。眼のボタン、シートの頭、プロフィールのタブは、押しても何も起きない
+- **reduced motion**: 見ているのは、title sequence の国旗(行き過ぎて戻る動きを省く)と、Street View へのダイブ(寄らずにすぐ開く)だけ。飛行をクロスフェードに替えるなど、ほかの分岐はない。コントラストを上げる設定も見ていない
+- **画面**: プロフィール、一覧のシート、「開いたときの札」はない。シートの頭、プロフィールのタブは、押しても何も起きない。Street View は現在地からだけ開ける(一覧の場所や宿場からは開けない)
 - **区間の段**: 間の街の名前を出していない
 - **端末の大きさ**: 390 × 844 に固定して、画面を覆う大きさに拡大している(比が違うぶん、端が少し切れる)。safe area は、上の札をステータスバーの下へ下げるのにだけ使っている。下のタブバーとホームの線の間は見ていない
 

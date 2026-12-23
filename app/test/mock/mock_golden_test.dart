@@ -6,15 +6,19 @@
 library;
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spawnwalk/mock/fake_data.dart';
 import 'package:spawnwalk/mock/journey.dart';
 import 'package:spawnwalk/mock/main.dart';
+import 'package:spawnwalk/mock/motion.dart';
 import 'package:spawnwalk/mock/spawn/camera.dart';
 import 'package:spawnwalk/mock/spawn/phase.dart';
 import 'package:spawnwalk/mock/spawn/spawn_controller.dart';
+import 'package:spawnwalk/mock/spawn/title_flag_atlas.dart';
 import 'package:spawnwalk/mock/tokens.dart';
 
 import 'screen_compare.dart';
@@ -79,6 +83,8 @@ void main() {
       responseMs: 600,
     );
     final journey = Journey();
+    // 国旗の画像は、先に読んでおく(テストの時計は、画像の読み込みを待たない)。
+    await tester.runAsync(TitleFlagAtlas.load);
     await tester.pumpWidget(app(journey, spawn: spawn));
 
     // 決めた時刻(起動からの ms)まで、1 フレーム(16ms)ずつ進める。
@@ -89,9 +95,30 @@ void main() {
       }
     }
 
-    // title sequence。ping → wordmark → wipe。
-    await runUntil(1200);
-    await saveFrame(tester, 'flow-1-title-pings');
+    // title sequence。ping と国旗 → wordmark → wipe。
+    // 9 本の国旗が立ちきる手前(1380ms。wordmark はまだ出ない)を、モックの同じ時刻の画像と比べる。
+    while (spawn.now + 16 <= 1380) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(
+      Duration(microseconds: ((1380 - spawn.now) * 1000).round()),
+    );
+    expect(spawn.titleMs, closeTo(1380, 0.01));
+    await saveFrame(tester, 'flow-1-title-flags');
+    // ほとんどが白い画面なので、上限を 0.1% まで絞る(国旗を 1 本も描かないと 0.4% ほど違う)。
+    final loose = goldenFileComparator;
+    goldenFileComparator = MockScreenComparator(
+      Uri.file('${Directory.current.path}/test/mock/mock_golden_test.dart'),
+      tolerance: 0.001,
+    );
+    try {
+      await expectLater(
+        await shoot(tester),
+        matchesGoldenFile('$screens/00a-title-flags.png'),
+      );
+    } finally {
+      goldenFileComparator = loose;
+    }
     await runUntil(2100);
     expect(spawn.phase.value, isA<TitlePhase>());
     await saveFrame(tester, 'flow-2-title-wordmark');
@@ -175,5 +202,46 @@ void main() {
     journey.setZoom(MapZoom.world);
     await tester.pumpAndSettle();
     await saveFrame(tester, 'walk-4-world');
+  });
+
+  mockTest('眼のボタンを押すと、地図が現在地へ寄り、円が開く', (tester) async {
+    // Street View は別の画面(route)として開くので、アプリ全体を撮る。
+    final whole = GlobalKey();
+    Future<void> save(String name) async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(whole),
+      );
+      final image = (await tester.runAsync(
+        () => boundary.toImage(pixelRatio: 2),
+      ))!;
+      final data = await tester.runAsync(
+        () => image.toByteData(format: ui.ImageByteFormat.png),
+      );
+      File('build/mock_golden/$name.png')
+          .writeAsBytesSync(data!.buffer.asUint8List());
+    }
+
+    await tester.pumpWidget(RepaintBoundary(key: whole, child: app(Journey())));
+    await tester.tap(find.bySemanticsLabel('Street View を開く'));
+    await tester.pump();
+
+    // ダイブ。加速しながら寄るので、前半はほとんど動かない。
+    await tester.pump(const Duration(milliseconds: 240));
+    await save('dive-1-240ms');
+    await tester.pump(const Duration(milliseconds: 160));
+    await save('dive-2-400ms');
+
+    // 寄り終わると画面が替わる。風景が届くまでは幕を閉じたままにし、現在地の印だけを残す。
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump();
+    await save('dive-3-veil');
+    await tester.pump(Motion.revealSettle);
+
+    // 現在地から円が開く。円の外は地の色で、地図は見えない。
+    await tester.pump(const Duration(milliseconds: 60));
+    await save('dive-4-reveal-60ms');
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump();
+    await save('dive-5-open');
   });
 }
