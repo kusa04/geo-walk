@@ -219,7 +219,7 @@ model NoCandidates is Failure<422, "no_candidates">;
 /** サーバーの中の失敗。 */
 model Internal is Failure<500, "internal">;
 
-/** まだ実装していないエンドポイントが返す。API の定義には載せていない。 */
+/** まだ実装していないエンドポイントが返す。どのエンドポイントの応答にも載せていない。 */
 model NotImplemented is Failure<501, "not_implemented">;
 
 /**
