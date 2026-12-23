@@ -1,11 +1,15 @@
 package main
 
 import (
+	"io"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
@@ -199,5 +203,74 @@ func TestMatchIgnoringKey(t *testing.T) {
 	other, _ := http.NewRequest("POST", "https://example.com/r?apiKey=live", strings.NewReader(`{"a":2}`))
 	if matchIgnoringKey(other, recorded) {
 		t.Error("本文が違うリクエストが一致してしまう")
+	}
+}
+
+// 録って再生するところを、手元のサーバーを相手に通しで確かめる。
+// cassette のファイルにキーが残らないこと、再生のときは通信しないこと。
+func TestCassetteRecordAndReplay(t *testing.T) {
+	hits, gotUA := 0, ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		gotUA = r.Header.Get("User-Agent")
+		_, _ = io.WriteString(w, `{"ok":true}`)
+	}))
+	defer srv.Close()
+	t.Chdir(t.TempDir())
+
+	call := func(client *http.Client, key string) (string, bool) {
+		t.Helper()
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/route?mode=walk&apiKey="+key, strings.NewReader(`{"a":1}`))
+		req.Header.Set("Authorization", "header-"+key)
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		_, replayed := elapsedOf(resp, time.Millisecond)
+		return string(body), replayed
+	}
+
+	// 1 回目: キーがあるので、実際に送って録る。
+	client, stop, err := newCassetteClient("test", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, replayed := call(client, "secret123"); body != `{"ok":true}` || replayed {
+		t.Fatalf("録るとき: body = %q、replayed = %v", body, replayed)
+	}
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if gotUA != "spawnwalk-routing-spike" {
+		t.Errorf("User-Agent = %q", gotUA)
+	}
+	saved, err := os.ReadFile("cassettes/test.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(saved), "secret123") {
+		t.Errorf("cassette にキーが残っている")
+	}
+
+	// 2 回目: キーがなくても、録ったものを再生する。サーバーには届かない。
+	client, stop, err = newCassetteClient("test", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, replayed := call(client, ""); body != `{"ok":true}` || !replayed {
+		t.Errorf("再生のとき: body = %q、replayed = %v", body, replayed)
+	}
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+	if hits != 1 {
+		t.Errorf("サーバーに届いた回数 = %d、期待 1", hits)
+	}
+
+	// cassette がなく、キーもないときは、使えないと返す。
+	if _, _, err := newCassetteClient("none", false); err != errNoCassette {
+		t.Errorf("err = %v", err)
 	}
 }

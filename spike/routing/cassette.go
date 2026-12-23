@@ -35,20 +35,42 @@ func newCassetteClient(name string, hasKey bool) (*http.Client, func() error, er
 		}
 		mode = recorder.ModeReplayOnly
 	}
+	// この実行で実際に送って録ったもの。go-vcr は、録った直後の応答も再生と同じ道を通して返すので、
+	// 印を付けるのは、ファイルから読んだものだけにする。
+	live := map[int]bool{}
 	rec, err := recorder.New(path,
 		recorder.WithMode(mode),
 		// 再生のたびに、録ったときと同じ時間を待つことはしない。時間は header で渡す。
 		recorder.WithSkipRequestLatency(true),
 		recorder.WithReplayableInteractions(true),
 		recorder.WithMatcher(matchIgnoringKey),
-		recorder.WithHook(scrubAndFilter, recorder.AfterCaptureHook),
-		recorder.WithHook(stampDuration, recorder.BeforeResponseReplayHook),
+		recorder.WithHook(func(i *cassette.Interaction) error {
+			live[i.ID] = true
+			return scrubAndFilter(i)
+		}, recorder.AfterCaptureHook),
+		recorder.WithHook(func(i *cassette.Interaction) error {
+			if live[i.ID] {
+				return nil
+			}
+			return stampDuration(i)
+		}, recorder.BeforeResponseReplayHook),
 	)
 	if err != nil {
 		return nil, nil, err
 	}
-	client := &http.Client{Transport: rec, Timeout: 60 * time.Second}
+	client := &http.Client{Transport: userAgent{rec}, Timeout: 60 * time.Second}
 	return client, rec.Stop, nil
+}
+
+// userAgent は、外部 API へのリクエストに、どこから来たかが分かる User-Agent を付ける。
+type userAgent struct{ next http.RoundTripper }
+
+func (u userAgent) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Header.Get("User-Agent") == "" {
+		r = r.Clone(r.Context())
+		r.Header.Set("User-Agent", "spawnwalk-routing-spike")
+	}
+	return u.next.RoundTrip(r)
 }
 
 // scrubAndFilter は、録る前に API キーを消す。
