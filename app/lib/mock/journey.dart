@@ -78,6 +78,30 @@ class Journey extends ChangeNotifier {
   /// 現在地(km の平面)。
   Offset get here => pointAt(legLine, fraction);
 
+  /// 現在地の経度・緯度と、進んでいる向き(北を 0 とした度)。Street View を開くのに使う。
+  (LonLat at, double heading) get hereOnEarth {
+    final pts = [from.ll, ...leg.via, leg.goal.ll];
+    final plane = legLine;
+    var total = 0.0;
+    for (var i = 1; i < plane.length; i++) {
+      total += (plane[i] - plane[i - 1]).distance;
+    }
+    var left = fraction.clamp(0.0, 1.0) * total;
+    var i = 1;
+    for (; i < plane.length - 1; i++) {
+      final d = (plane[i] - plane[i - 1]).distance;
+      if (left <= d) break;
+      left -= d;
+    }
+    final d = (plane[i] - plane[i - 1]).distance;
+    final f = d == 0 ? 0.0 : (left / d).clamp(0.0, 1.0);
+    final (lon0, lat0) = pts[i - 1];
+    final (lon1, lat1) = pts[i];
+    final east = (lon1 - lon0) * math.cos((lat0 + lat1) / 2 * math.pi / 180);
+    final heading = (math.atan2(east, lat1 - lat0) * 180 / math.pi + 360) % 360;
+    return ((lon0 + (lon1 - lon0) * f, lat0 + (lat1 - lat0) * f), heading);
+  }
+
   /// きょう通った沿道の場所(境の印を除く)。
   List<Poi> get todayPois => leg.pois
       .where(

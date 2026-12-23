@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import '../fake_data.dart';
 import '../journey.dart';
 import '../motion.dart';
-import '../spawn/camera.dart' show streetPxPerM;
+import '../spawn/camera.dart' show focus, streetPxPerM;
+import '../streetview/dive.dart';
+import '../streetview/street_view_session.dart';
 import '../tokens.dart';
 import '../widgets.dart';
 import 'arrival_modal.dart';
@@ -39,8 +41,7 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen>
-    with SingleTickerProviderStateMixin {
+class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   // 出発した直後、次の宿場への道を伸ばして描く(600ms)。
   late final AnimationController _legDraw = AnimationController(
     vsync: this,
@@ -48,6 +49,13 @@ class _MapScreenState extends State<MapScreen>
     value: 1,
   );
   late int _stations = widget.journey.passed.length;
+
+  // Street View を開く前に、地図が現在地へ寄る(ダイブ)。0 でふだんの地図、1 で寄りきった状態。
+  late final AnimationController _dive = AnimationController(
+    vsync: this,
+    duration: Motion.diveMs,
+  );
+  bool _opening = false;
 
   // 着地で中央に出した地名を、スポーン地点の札の中へ運ぶための目印。
   final GlobalKey _stackKey = GlobalKey(),
@@ -71,6 +79,7 @@ class _MapScreenState extends State<MapScreen>
   void dispose() {
     widget.journey.removeListener(_onJourney);
     _legDraw.dispose();
+    _dive.dispose();
     super.dispose();
   }
 
@@ -173,11 +182,19 @@ class _MapScreenState extends State<MapScreen>
                       intro,
                       at: Motion.afterTools,
                       rise: false,
-                      child: Glass(
-                        radius: BorderRadius.circular(26),
-                        child: const SizedBox.square(
-                          dimension: 50,
-                          child: Center(child: PathIcon(IconPaths.eye)),
+                      child: Semantics(
+                        button: true,
+                        label: 'Street View を開く',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _openStreetView(j),
+                          child: Glass(
+                            radius: BorderRadius.circular(26),
+                            child: const SizedBox.square(
+                              dimension: 50,
+                              child: Center(child: PathIcon(IconPaths.eye)),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -251,12 +268,73 @@ class _MapScreenState extends State<MapScreen>
             : animation,
         child: child,
       ),
-      child: CustomPaint(
+      child: AnimatedBuilder(
         key: ValueKey(j.zoom),
-        painter: painter,
-        size: Size.infinite,
+        animation: _dive,
+        builder: (context, child) {
+          final blur = diveBlurAt(_dive.value);
+          return blur == 0
+              ? child!
+              : ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                  child: child,
+                );
+        },
+        child: CustomPaint(
+          painter: DivePainter(painter, _hereOnScreen(j), _dive),
+          size: Size.infinite,
+        ),
       ),
     );
+  }
+
+  /// 現在地が、いまの段で画面のどこにあるか(モックの座標)。
+  Offset _hereOnScreen(Journey j) => switch (j.zoom) {
+    MapZoom.street => focus,
+    MapZoom.leg => RegionView(j, world: false).at(j.here),
+    MapZoom.world => RegionView(j, world: true).at(j.here),
+  };
+
+  /// 現在地へダイブしてから、Street View を開く。index.html の `openStreet` に当たる。
+  ///
+  /// 読み込みは、寄りはじめるのと同時に始める。寄り終わったら画面を替え、風景が届くまでは
+  /// 幕を閉じたままにする(円が開いた先が空にならないように)。
+  /// 動きを減らす設定のときは、寄らずにすぐ開く。
+  Future<void> _openStreetView(Journey j) async {
+    if (_opening) return;
+    _opening = true;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final t = MockTokens.of(context);
+    final animate = !reducedMotionOf(context);
+    // 円が開く中心。画面全体の座標に直す(モックの画面は、端末に合わせて拡大してある)。
+    final box = _stackKey.currentContext!.findRenderObject()! as RenderBox;
+    final here = _hereOnScreen(j);
+    final origin = box.localToGlobal(here);
+    final scale =
+        (box.localToGlobal(here + const Offset(1, 0)) - origin).distance;
+
+    final (at, heading) = j.hereOnEarth;
+    final session = StreetViewSession(at, heading: heading);
+    try {
+      if (animate) await _dive.forward(from: 0);
+      if (!mounted) return;
+      final closed = navigator.push(
+        streetViewRoute(
+          session: session,
+          origin: origin,
+          veil: t.land,
+          dot: t.accent,
+          scale: scale,
+          animate: animate,
+        ),
+      );
+      // 幕の下に隠れたら、地図を元に戻しておく。閉じたときは、動かさずに地図が出る。
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) _dive.value = 0;
+      await closed;
+    } finally {
+      _opening = false;
+    }
   }
 }
 

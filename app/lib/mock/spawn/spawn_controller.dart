@@ -6,6 +6,7 @@ import '../geo.dart';
 import '../motion.dart';
 import 'camera.dart';
 import 'phase.dart';
+import 'title_plan.dart';
 
 /// 地図の上で瞬く点。title sequence の ping と、待ちの相で捨てた候補点。
 class Blip {
@@ -18,22 +19,6 @@ class Blip {
   final double born;
 }
 
-/// title sequence で ping を打つ場所(経度, 緯度)。
-///
-/// モックは 42 か国の代表点から、画面に散るように選んで国旗も立てる。
-/// spike では、wordmark の帯に重ならない 9 点を手で置き、国旗は立てない。
-const List<LonLat> _titlePings = [
-  (19.5, 52),
-  (100, 62),
-  (38, -2.5),
-  (67, 48),
-  (125, -25),
-  (26, 63),
-  (24, -29),
-  (104, 47),
-  (31.5, 49),
-];
-
 /// 初回起動の一連を進める。spawn.html の `frame()` と、相の切り替えに当たる。
 ///
 /// 毎フレーム [tick] を呼ぶと、時刻から相・カメラ・点を決め直して知らせる。
@@ -43,7 +28,8 @@ class SpawnController extends ChangeNotifier {
     this.site, {
     this.responseMs = Motion.netNormal,
     bool skipTitle = false,
-  }) {
+  }) : title = planTitle(camX: mercX(68)) {
+    cam = Cam.world(title.camX);
     phase.value = skipTitle
         ? const AttractPhase(ctaAt: 0)
         : const TitlePhase(0);
@@ -53,6 +39,12 @@ class SpawnController extends ChangeNotifier {
 
   /// 「スポーンする」を押してから応答が来るまでの時間(作り物)。
   final double responseMs;
+
+  /// title sequence の計画。ping を打つ場所と時刻、世界地図の横の位置。
+  final TitlePlan title;
+
+  /// 動きを減らす設定か。国旗を、行き過ぎて戻る動きなしで出す。
+  bool reducedMotion = false;
 
   final ValueNotifier<SpawnPhase> phase = ValueNotifier(const TitlePhase(0));
 
@@ -108,9 +100,10 @@ class SpawnController extends ChangeNotifier {
       case TitlePhase(:final startedAt):
         final tt = now - startedAt;
         // ping。出た点は、白い覆いが消えたあとも同じ場所に残る。
-        while (_pingsShown < _titlePings.length && tt >= _pingAt(_pingsShown)) {
-          final (lon, lat) = _titlePings[_pingsShown++];
-          blips.add(Blip(mercX(lon), mercY(lat), now));
+        final pings = title.pings;
+        while (_pingsShown < pings.length && tt >= pings[_pingsShown].t) {
+          final ping = pings[_pingsShown++];
+          blips.add(Blip(ping.x, ping.y, now));
         }
         if (tt >= Motion.ttEnd) {
           phase.value = AttractPhase(ctaAt: now + Motion.ctaBeat);
@@ -161,16 +154,6 @@ class SpawnController extends ChangeNotifier {
   /// 世界がゆっくり流れる。
   void _drift(double dt) {
     cam = cam.copyWith(x: (cam.x + Motion.drift * dt / 1000 / cam.w) % 1);
-  }
-
-  /// i 番目の ping を打つ時刻。間隔は、だんだん詰まっていく。
-  double _pingAt(int i) {
-    var t = Motion.ttPing;
-    for (var k = 0; k < i; k++) {
-      final u = k / (_titlePings.length - 2);
-      t += Motion.ttGap0 + (Motion.ttGap1 - Motion.ttGap0) * u;
-    }
-    return t;
   }
 
   @override

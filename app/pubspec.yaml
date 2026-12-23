@@ -40,6 +40,7 @@ dependencies:
   drift_flutter: ^0.3.1
   url_launcher: ^6.3.3
   path_provider: ^2.1.7
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +65,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # モックの spike(lib/mock/)が使う画像。
+  assets:
+    - assets/mock/title_flags.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -15,9 +15,11 @@ import 'package:flutter/services.dart';
 import 'fake_data.dart';
 import 'journey.dart';
 import 'map/map_screen.dart';
+import 'motion.dart';
 import 'spawn/camera.dart';
 import 'spawn/phase.dart';
 import 'spawn/spawn_controller.dart';
+import 'spawn/title_flag_atlas.dart';
 import 'spawn/world_painter.dart';
 import 'tokens.dart';
 import 'widgets.dart';
@@ -257,6 +259,12 @@ class _MockScreenState extends State<MockScreen>
     super.initState();
     final spawn = widget.spawn;
     if (spawn == null) return;
+    // 国旗の画像。届いたら描き直す(title sequence の最初の旗は 320ms あと)。
+    if (TitleFlagAtlas.image == null) {
+      TitleFlagAtlas.load().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     // 毎フレーム、起動してからの時刻を渡す。出そろったら止める。
     _ticker = createTicker((elapsed) {
       final before = spawn.phase.value;
@@ -267,6 +275,12 @@ class _MockScreenState extends State<MockScreen>
       }
       if (spawn.phase.value is DonePhase) _ticker?.stop();
     })..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.spawn?.reducedMotion = reducedMotionOf(context);
   }
 
   @override

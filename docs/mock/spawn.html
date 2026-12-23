@@ -504,17 +504,19 @@ function titleCover(c) {
   if (R.tt > TT.wipe) { c.beginPath(); c.moveTo(edgeX(0), 0); c.lineTo(W + 1, 0); c.lineTo(W + 1, H); c.lineTo(edgeX(H), H); c.closePath(); c.clip(); }
   c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H); c.restore();
 }
-// 国旗。4x3(16×12 px)に切りそろえ、点の 6 px 上に下端を合わせて立てる。wipe の縁が通ると縮んで消え、点だけが残る。
-const FLAG_W = 16, FLAG_H = 12, FLAG_UP = 6;
+// 国旗。丸くくり抜いて(直径 14 px)、点の 6 px 上に下端を合わせて立てる。旗の絵は、真ん中の正方形を使う。
+// wipe の縁が通ると縮んで消え、点だけが残る。
+const FLAG_R = 7, FLAG_UP = 6;
 function titleFlags(c) {
   if (R.hc) return; // コントラストを上げる設定では出さない
   for (const p of R.title) {
     const a = (R.tt - p.t - TT.flag) / TT.pop, img = TFLAG_IMG[p.cc]; if (a <= 0 || !img.complete || !img.naturalWidth) continue;
     const s = E.back(a) * (1 - E.exit(clamp((edgeX(p.p[1]) - p.p[0] + 24) / 48, 0, 1))); if (s <= 0.01) continue;
     c.save(); c.translate(p.p[0], p.p[1] - FLAG_UP); c.scale(s, s);
-    const sw = Math.min(img.naturalWidth, img.naturalHeight * FLAG_W / FLAG_H); // 竿側(左)を残して 4x3 に切る
-    c.drawImage(img, 0, 0, sw, img.naturalHeight, -FLAG_W / 2, -FLAG_H, FLAG_W, FLAG_H);
-    c.lineWidth = 1; c.strokeStyle = 'rgba(27,25,22,0.45)'; c.strokeRect(-FLAG_W / 2 - 0.5, -FLAG_H - 0.5, FLAG_W + 1, FLAG_H + 1); c.restore();
+    const sq = Math.min(img.naturalWidth, img.naturalHeight); // 真ん中の正方形
+    c.save(); c.beginPath(); c.arc(0, -FLAG_R, FLAG_R, 0, Math.PI * 2); c.clip();
+    c.drawImage(img, (img.naturalWidth - sq) / 2, (img.naturalHeight - sq) / 2, sq, sq, -FLAG_R, -FLAG_R * 2, FLAG_R * 2, FLAG_R * 2); c.restore();
+    c.lineWidth = 1; c.strokeStyle = 'rgba(27,25,22,0.45)'; c.beginPath(); c.arc(0, -FLAG_R, FLAG_R + 0.5, 0, Math.PI * 2); c.stroke(); c.restore();
   }
 }
 
@@ -586,7 +588,7 @@ Object.keys(COUNTRY_LL).forEach((cc) => {
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + f.vb[0] + ' ' + f.vb[1] + '" width="' + f.vb[0] * 40 + '" height="' + f.vb[1] * 40 + '" preserveAspectRatio="none">' + f.svg + '</svg>'); FLAG_IMG[cc] = img;
 });
 
-// title sequence の ping に立てる国旗(手で描いた大まかな絵。16×12 の 4x3)。1 か国に 1 本だけ立てる。
+// title sequence の ping に立てる国旗(手で描いた大まかな絵。16×12 の 4x3 で描き、丸くくり抜いて出す)。1 か国に 1 本だけ立てる。
 // ll はその国の陸の中の代表点。スポーン地点の 6 か国は FLAGS の絵を使い、ほかはここで描く。
 // wordmark の帯は北緯 0〜40 度あたりを隠すので、代表点はなるべくその外(北か南)に置いてある。
 const v3 = (a, b, c) => '<rect width="16" height="12" fill="' + b + '"/><rect width="5.34" height="12" fill="' + a + '"/><rect x="10.66" width="5.34" height="12" fill="' + c + '"/>';

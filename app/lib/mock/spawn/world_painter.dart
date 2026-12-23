@@ -8,6 +8,8 @@ import '../tokens.dart';
 import '../world_land.dart';
 import 'camera.dart';
 import 'spawn_controller.dart';
+import 'title_flag_atlas.dart';
+import 'title_flags.dart';
 
 /// 世界地図から街路までを、1 つのカメラで描く。spawn.html の `draw()` に当たる。
 ///
@@ -43,6 +45,7 @@ class WorldPainter extends CustomPainter {
     final tt = spawn.titleMs;
     if (tt >= 0) _paintTitleCover(canvas, size, tt);
     _paintBlips(canvas, cam, known ? 1 - smoothstep(0, 400, tf) : 1);
+    if (tt >= 0) _paintTitleFlags(canvas, size, tt);
     if (tt >= 0) _paintWordmark(canvas, size, tt);
     if (!known) return;
 
@@ -131,21 +134,65 @@ class WorldPainter extends CustomPainter {
 
   // ---------- title sequence ----------
 
-  /// wipe の縁。少し傾いた線が左から右へ抜ける。縁の右が、まだ白い側。
-  Path? _wipeClip(Size size, double tt) {
-    if (tt <= Motion.ttWipe) return null;
+  /// wipe の縁の x。少し傾いた線が左から右へ抜ける。縁の右が、まだ白い側。
+  double _wipeEdge(Size size, double tt, double y) {
     final u = ease(
       Motion.inOut,
       (tt - Motion.ttWipe) / (Motion.ttEnd - Motion.ttWipe),
     );
-    double edge(double y) =>
-        -90 + (size.width + 180) * u + (y - size.height / 2) * -0.2;
+    return -90 + (size.width + 180) * u + (y - size.height / 2) * -0.2;
+  }
+
+  Path? _wipeClip(Size size, double tt) {
+    if (tt <= Motion.ttWipe) return null;
     return Path()..addPolygon([
-      Offset(edge(0), 0),
+      Offset(_wipeEdge(size, tt, 0), 0),
       Offset(size.width + 1, 0),
       Offset(size.width + 1, size.height),
-      Offset(edge(size.height), size.height),
+      Offset(_wipeEdge(size, tt, size.height), size.height),
     ], true);
+  }
+
+  /// ping に立てる国旗。丸くくり抜いた旗を、点の少し上に下端を合わせて立てる。
+  /// ping の 120ms あとに、行き過ぎて戻りながら出る。wipe の縁が通ると縮んで消え、点だけが残る。
+  void _paintTitleFlags(Canvas canvas, Size size, double tt) {
+    final atlas = TitleFlagAtlas.image;
+    if (atlas == null) return;
+    for (final ping in spawn.title.pings) {
+      final a = (tt - ping.t - Motion.ttFlag) / Motion.ttPop;
+      if (a <= 0) continue;
+      final p = ping.at;
+      final gone = ((_wipeEdge(size, tt, p.dy) - p.dx + 24) / 48).clamp(
+        0.0,
+        1.0,
+      );
+      // 動きを減らす設定のときは、大きさを変えずに出して、縁が通ったら消す。
+      final s = spawn.reducedMotion
+          ? (gone < 0.5 ? 1.0 : 0.0)
+          : ease(Motion.back, a) * (1 - ease(Motion.exit, gone));
+      if (s <= 0.01) continue;
+      canvas
+        ..save()
+        ..translate(p.dx, p.dy - titleFlagUp)
+        ..scale(s);
+      const center = Offset(0, -titleFlagR);
+      canvas
+        ..drawImageRect(
+          atlas,
+          TitleFlagAtlas.cell(ping.flag),
+          Rect.fromCircle(center: center, radius: titleFlagR),
+          Paint()..filterQuality = FilterQuality.medium,
+        )
+        ..drawCircle(
+          center,
+          titleFlagR + 0.5,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = const Color.fromRGBO(27, 25, 22, 0.45),
+        )
+        ..restore();
+    }
   }
 
   void _paintTitleCover(Canvas canvas, Size size, double tt) {
