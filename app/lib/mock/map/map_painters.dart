@@ -41,10 +41,14 @@ const Map<PoiKind, String> poiIcons = {
 
 /// 街路の段。現在地が中心で、縮尺は 200 m。index.html の `streetMap()` に当たる。
 class StreetPainter extends CustomPainter {
-  StreetPainter(this.journey, this.tokens) : super(repaint: journey);
+  StreetPainter(this.journey, this.tokens, {this.showHere = true})
+    : super(repaint: journey);
 
   final Journey journey;
   final MockTokens tokens;
+
+  /// 現在地の印を描くか。Street View へ寄るときは、印だけを別に描く(印は大きくしない)。
+  final bool showHere;
 
   /// 区画の「上」は、宿場の方角から 4 度だけ左に傾けてある。
   static const double _tilt = -4 * math.pi / 180;
@@ -141,7 +145,7 @@ class StreetPainter extends CustomPainter {
     for (final poi in journey.todayPois) {
       _paintPoi(canvas, poi, at);
     }
-    paintHere(canvas, focus, tokens);
+    if (showHere) paintHere(canvas, focus, tokens);
   }
 
   /// 沿道の場所の印。道から 22px 離して置く。
@@ -233,7 +237,11 @@ class RegionPainter extends CustomPainter {
     this.textStyle, {
     required this.world,
     required this.draw,
+    this.showHere = true,
   }) : super(repaint: Listenable.merge([journey, draw]));
+
+  /// 現在地の印を描くか。
+  final bool showHere;
 
   final Journey journey;
   final MockTokens tokens;
@@ -371,7 +379,7 @@ class RegionPainter extends CustomPainter {
     } else {
       _label(canvas, j.leg.goal.town, goal + const Offset(-22, 4.5), align: 1);
     }
-    paintHere(canvas, here, tokens);
+    if (showHere) paintHere(canvas, here, tokens);
   }
 
   /// 国境。点線。

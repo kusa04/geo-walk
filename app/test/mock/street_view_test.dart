@@ -37,12 +37,39 @@ void main() {
     expect(html, contains('key=KEY'));
   });
 
-  test('ダイブは、加速しながら 9 倍まで寄って 5px ぼける', () {
-    expect(diveScaleAt(0), 1);
-    expect(diveScaleAt(1), Motion.diveScale);
-    expect(diveBlurAt(1), Motion.diveBlur);
-    // ease-in。半分の時刻では、まだ半分も寄っていない。
-    expect(diveScaleAt(0.5), lessThan((1 + Motion.diveScale) / 2));
+  group('ダイブ', () {
+    test('加速しながら 9 倍まで寄って 5px ぼける', () {
+      expect(diveScaleAt(0), 1);
+      expect(diveScaleAt(1), closeTo(Motion.diveScale, 1e-9));
+      expect(diveBlurAt(1), Motion.diveBlur);
+      // ease-in。半分の時刻では、まだ半分も寄っていない。
+      expect(diveScaleAt(0.5), lessThan((1 + Motion.diveScale) / 2));
+    });
+
+    test('倍率は対数で動く。同じ時間に、同じ割合ずつ大きくなる', () {
+      // 進み具合が同じだけ違う 2 組で、倍率の比が等しい。
+      double at(double progress) {
+        // 曲線の逆を引く代わりに、時刻を細かく刻んで探す。
+        var t = 0.0;
+        while (Motion.dive.transform(t) < progress) {
+          t += 0.0005;
+        }
+        return diveScaleAt(t);
+      }
+
+      expect(at(0.5) / at(0.25), closeTo(at(0.75) / at(0.5), 0.05));
+    });
+
+    test('はじめから動き出す。前半で止まって見えない', () {
+      // 手本の曲線では、時間の半分を過ぎても 1.2 倍に届かなかった。
+      expect(diveScaleAt(0.5), greaterThan(1.3));
+    });
+
+    test('地図は後半で地面の色に溶けきり、待ちの幕と同じ絵になる', () {
+      expect(diveGroundAt(0), 0);
+      expect(diveGroundAt(0.3), 0);
+      expect(diveGroundAt(1), 1);
+    });
   });
 
   /// モックの画面を、スポーンを飛ばして出す。

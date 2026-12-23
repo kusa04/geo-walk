@@ -81,10 +81,18 @@ abstract final class Motion {
 
   // ---- Street View へのダイブ(index.html の dive と hero) ----
   /// 地図が現在地へ寄る。加速しながら 9 倍まで寄り、5px ぼける。
+  ///
+  /// 曲線だけ、手本(cubic-bezier(0.6, 0, 0.85, 0.3))から変えてある。手本の曲線は
+  /// 終わりの 1 割に動きが集まっていて、300ms ほど止まって見えたあと、急に寄る。
+  /// はじめから少しずつ加速する曲線にした。時間、倍率、ぼかしは手本のまま。
   static const Duration diveMs = Duration(milliseconds: 460);
-  static const Cubic dive = Cubic(0.6, 0, 0.85, 0.3);
+  static const Cubic dive = Cubic(0.4, 0, 1, 1);
   static const double diveScale = 9;
   static const double diveBlur = 5;
+
+  /// 寄りの進み具合がここを越えたら、地図を地面の色に溶かしはじめる(手本にはない)。
+  /// 寄りきったときに、Street View を待つ幕と同じ絵になるようにする。
+  static const double diveGroundFrom = 0.35;
 
   /// 現在地から円が開いて、風景が出る。半径 20px から、画面を覆うまで。
   static const Duration revealMs = Duration(milliseconds: 640);

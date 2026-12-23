@@ -225,23 +225,27 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Street View を開く'));
     await tester.pump();
 
-    // ダイブ。加速しながら寄るので、前半はほとんど動かない。
-    await tester.pump(const Duration(milliseconds: 240));
-    await save('dive-1-240ms');
-    await tester.pump(const Duration(milliseconds: 160));
-    await save('dive-2-400ms');
+    // ダイブ。加速しながら寄る。現在地の印は大きくならず、地図は終わりぎわに地面の色へ溶ける。
+    await tester.pump(const Duration(milliseconds: 120));
+    await save('dive-1-120ms');
+    await tester.pump(const Duration(milliseconds: 120));
+    await save('dive-2-240ms');
+    await tester.pump(const Duration(milliseconds: 100));
+    await save('dive-3-340ms');
+    await tester.pump(const Duration(milliseconds: 80));
+    await save('dive-4-420ms');
 
     // 寄り終わると画面が替わる。風景が届くまでは幕を閉じたままにし、現在地の印だけを残す。
-    await tester.pump(const Duration(milliseconds: 80));
+    await tester.pump(const Duration(milliseconds: 40));
     await tester.pump();
-    await save('dive-3-veil');
+    await save('dive-5-veil');
     await tester.pump(Motion.revealSettle);
 
     // 現在地から円が開く。円の外は地の色で、地図は見えない。
     await tester.pump(const Duration(milliseconds: 60));
-    await save('dive-4-reveal-60ms');
+    await save('dive-6-reveal-60ms');
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump();
-    await save('dive-5-open');
+    await save('dive-7-open');
   });
 }

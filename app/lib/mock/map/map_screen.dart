@@ -99,127 +99,135 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               Positioned(
                 left: goal.position.dx - 56,
                 top: goal.position.dy - 22,
-                child: _GoalPill(km: j.leftKm, angle: goal.angle),
+                child: _fadeForDive(_GoalPill(km: j.leftKm, angle: goal.angle)),
               ),
             if (widget.showCredit)
-              const Positioned(left: 16, bottom: 148, child: _Credit()),
+              Positioned(
+                left: 16,
+                bottom: 148,
+                child: _fadeForDive(const _Credit()),
+              ),
             // 着地の動きが終わるまで、札やボタンは押せない。
-            ValueListenableBuilder(
-              valueListenable: intro,
-              builder: (context, ms, child) =>
-                  IgnorePointer(ignoring: ms < Motion.afterDone, child: child),
-              child: Stack(
-                // 位置を決めない子(地名)があっても、画面いっぱいの大きさを保つ。
-                fit: StackFit.expand,
-                children: [
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    top: 16 + widget.topInset,
-                    child: Column(
-                      spacing: 8,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _Stagger(
-                          intro,
-                          at: Motion.afterTop,
-                          child: _TopCard(j),
-                        ),
-                        _Stagger(
-                          intro,
-                          at: Motion.afterCard,
-                          rise: false,
-                          child: _SpawnCard(
-                            open: j.spawnCardOpen,
-                            onClose: j.closeSpawnCard,
-                            slotKey: _slotKey,
-                            intro: intro,
+            _fadeForDive(
+              ValueListenableBuilder(
+                valueListenable: intro,
+                builder: (context, ms, child) => IgnorePointer(
+                  ignoring: ms < Motion.afterDone,
+                  child: child,
+                ),
+                child: Stack(
+                  // 位置を決めない子(地名)があっても、画面いっぱいの大きさを保つ。
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned(
+                      left: 16,
+                      right: 16,
+                      top: 16 + widget.topInset,
+                      child: Column(
+                        spacing: 8,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Stagger(
+                            intro,
+                            at: Motion.afterTop,
+                            child: _TopCard(j),
                           ),
-                        ),
-                      ],
+                          _Stagger(
+                            intro,
+                            at: Motion.afterCard,
+                            rise: false,
+                            child: _SpawnCard(
+                              open: j.spawnCardOpen,
+                              onClose: j.closeSpawnCard,
+                              slotKey: _slotKey,
+                              intro: intro,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  _HeroName(
-                    intro: intro,
-                    stackKey: _stackKey,
-                    slotKey: _slotKey,
-                    nameKey: _nameKey,
-                  ),
-                  Positioned(
-                    left: 20,
-                    bottom: 348,
-                    child: _Stagger(
-                      intro,
-                      at: Motion.afterTools,
-                      rise: false,
-                      child: _ScaleBar(j),
+                    _HeroName(
+                      intro: intro,
+                      stackKey: _stackKey,
+                      slotKey: _slotKey,
+                      nameKey: _nameKey,
                     ),
-                  ),
-                  Positioned(
-                    left: 20,
-                    bottom: 180,
-                    child: _Stagger(
-                      intro,
-                      at: Motion.afterTools,
-                      rise: false,
-                      child: _Stats(j),
+                    Positioned(
+                      left: 20,
+                      bottom: 348,
+                      child: _Stagger(
+                        intro,
+                        at: Motion.afterTools,
+                        rise: false,
+                        child: _ScaleBar(j),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 212,
-                    child: _Stagger(
-                      intro,
-                      at: Motion.afterTools,
-                      rise: false,
-                      child: _ZoomRail(j),
+                    Positioned(
+                      left: 20,
+                      bottom: 180,
+                      child: _Stagger(
+                        intro,
+                        at: Motion.afterTools,
+                        rise: false,
+                        child: _Stats(j),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    bottom: 152,
-                    child: _Stagger(
-                      intro,
-                      at: Motion.afterTools,
-                      rise: false,
-                      child: Semantics(
-                        button: true,
-                        label: 'Street View を開く',
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _openStreetView(j),
-                          child: Glass(
-                            radius: BorderRadius.circular(26),
-                            child: const SizedBox.square(
-                              dimension: 50,
-                              child: Center(child: PathIcon(IconPaths.eye)),
+                    Positioned(
+                      right: 16,
+                      bottom: 212,
+                      child: _Stagger(
+                        intro,
+                        at: Motion.afterTools,
+                        rise: false,
+                        child: _ZoomRail(j),
+                      ),
+                    ),
+                    Positioned(
+                      right: 16,
+                      bottom: 152,
+                      child: _Stagger(
+                        intro,
+                        at: Motion.afterTools,
+                        rise: false,
+                        child: Semantics(
+                          button: true,
+                          label: 'Street View を開く',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _openStreetView(j),
+                            child: Glass(
+                              radius: BorderRadius.circular(26),
+                              child: const SizedBox.square(
+                                dimension: 50,
+                                child: Center(child: PathIcon(IconPaths.eye)),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 84,
-                    child: _Stagger(
-                      intro,
-                      at: Motion.afterBottom,
-                      child: _SheetHead(j),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 84,
+                      child: _Stagger(
+                        intro,
+                        at: Motion.afterBottom,
+                        child: _SheetHead(j),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _Stagger(
-                      intro,
-                      at: Motion.afterBottom,
-                      child: const _NavBar(),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: _Stagger(
+                        intro,
+                        at: Motion.afterBottom,
+                        child: const _NavBar(),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             // 到着のモーダル。幕は 200ms で出て、160ms で消える。消える間も、着いた宿場の名前のまま。
@@ -249,14 +257,41 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     );
   }
 
+  /// 札やボタンを、Street View へ寄るのに合わせて消す。
+  /// 地図が地面の色に溶けるのと同じ調子で薄くなり、画面が替わるときには残っていない。
+  Widget _fadeForDive(Widget child) => AnimatedBuilder(
+    animation: _dive,
+    builder: (context, child) {
+      final ground = diveGroundAt(_dive.value);
+      return ground == 0 ? child! : Opacity(opacity: 1 - ground, child: child);
+    },
+    child: child,
+  );
+
   /// 地図の絵。段が変わったときだけ、新しい絵を上に重ねて 200ms で出す。
   Widget _map(BuildContext context, Journey j) {
     final t = MockTokens.of(context),
         style = DefaultTextStyle.of(context).style;
+    final here = _hereOnScreen(j);
     final painter = switch (j.zoom) {
-      MapZoom.street => StreetPainter(j, t),
-      MapZoom.leg => RegionPainter(j, t, style, world: false, draw: _legDraw),
-      MapZoom.world => RegionPainter(j, t, style, world: true, draw: _legDraw),
+      // 現在地の印は、寄っても大きくならないよう、地図とは別に上に描く。
+      MapZoom.street => StreetPainter(j, t, showHere: false),
+      MapZoom.leg => RegionPainter(
+        j,
+        t,
+        style,
+        world: false,
+        draw: _legDraw,
+        showHere: false,
+      ),
+      MapZoom.world => RegionPainter(
+        j,
+        t,
+        style,
+        world: true,
+        draw: _legDraw,
+        showHere: false,
+      ),
     };
     return AnimatedSwitcher(
       duration: Motion.fadeMs,
@@ -268,22 +303,33 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             : animation,
         child: child,
       ),
-      child: AnimatedBuilder(
+      child: Stack(
         key: ValueKey(j.zoom),
-        animation: _dive,
-        builder: (context, child) {
-          final blur = diveBlurAt(_dive.value);
-          return blur == 0
-              ? child!
-              : ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                  child: child,
-                );
-        },
-        child: CustomPaint(
-          painter: DivePainter(painter, _hereOnScreen(j), _dive),
-          size: Size.infinite,
-        ),
+        fit: StackFit.expand,
+        children: [
+          // 地図。寄るにつれてぼかす。
+          AnimatedBuilder(
+            animation: _dive,
+            builder: (context, child) {
+              final blur = diveBlurAt(_dive.value);
+              return blur == 0
+                  ? child!
+                  : ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                      child: child,
+                    );
+            },
+            child: CustomPaint(
+              painter: DivePainter(painter, here, _dive),
+              size: Size.infinite,
+            ),
+          ),
+          // 現在地の印。ぼかさず、大きさも変えない。
+          CustomPaint(
+            painter: DiveOverlayPainter(here, _dive, t),
+            size: Size.infinite,
+          ),
+        ],
       ),
     );
   }

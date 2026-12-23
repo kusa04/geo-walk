@@ -4,17 +4,19 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../motion.dart';
+import '../tokens.dart';
 import 'street_view_screen.dart';
 import 'street_view_session.dart';
 
 /// 地図のカメラを、[origin] へ寄せて描く。index.html の `dive` に当たる。
 ///
 /// できあがった絵を引き伸ばすのではなく、地図の painter に寄った状態で描き直させるので、
-/// 寄っても線がぼやけない(ぼかしは、別に [diveBlur] でかける)。
+/// 寄っても線がぼやけない(ぼかしは、別に [diveBlurAt] でかける)。
+/// 現在地の印はここでは描かない。印まで大きくすると、画面が朱で埋まってしまう。
 class DivePainter extends CustomPainter {
   DivePainter(this.map, this.origin, this.dive) : super(repaint: dive);
 
-  /// 地図の painter。
+  /// 地図の painter。現在地の印は描かないもの。
   final CustomPainter map;
 
   /// 寄る先(画面の座標)。現在地。
@@ -42,12 +44,79 @@ class DivePainter extends CustomPainter {
       old.origin != origin || old.dive != dive || map.shouldRepaint(old.map);
 }
 
+/// 寄っている地図の上に重ねるもの。地面の色と、現在地の印。
+///
+/// 寄りきるころには、地図は地面の色に溶け、印だけが残る。これは Street View を待つ幕と
+/// 同じ絵なので、画面が替わるところで絵が飛ばない。印は地図と一緒には大きくしない。
+class DiveOverlayPainter extends CustomPainter {
+  DiveOverlayPainter(this.origin, this.dive, this.tokens)
+    : super(repaint: dive);
+
+  final Offset origin;
+  final Animation<double> dive;
+  final MockTokens tokens;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ground = diveGroundAt(dive.value);
+    if (ground > 0) {
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()..color = tokens.land.withValues(alpha: ground),
+      );
+    }
+    paintDiveDot(canvas, origin, tokens, ground);
+  }
+
+  @override
+  bool shouldRepaint(DiveOverlayPainter old) =>
+      old.origin != origin || old.dive != dive || old.tokens != tokens;
+}
+
+/// 現在地の印。[u] が 0 ならふだんの印(朱の点、白い縁、薄い輪)、1 なら Street View を
+/// 待つ幕の印(円が開きはじめる大きさの、朱の点だけ)。その間をつなぐ。
+void paintDiveDot(
+  Canvas canvas,
+  Offset p,
+  MockTokens tokens,
+  double u, {
+  double scale = 1,
+}) {
+  final r = lerpDouble(9, Motion.revealFrom, u)! * scale;
+  if (u < 1) {
+    canvas.drawCircle(
+      p,
+      18 * scale,
+      Paint()..color = tokens.halo.withValues(alpha: tokens.halo.a * (1 - u)),
+    );
+  }
+  canvas.drawCircle(p, r, Paint()..color = tokens.accent);
+  if (u < 1) {
+    canvas.drawCircle(
+      p,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3 * scale * (1 - u)
+        ..color = Colors.white,
+    );
+  }
+}
+
 /// 寄っている途中の倍率。加速しながら 9 倍まで。
+///
+/// 倍率そのものではなく、その対数をなめらかに動かす。倍率をまっすぐ動かすと、
+/// 終わりぎわにだけ急に大きくなって見える(同じ 1 倍ぶんでも、1 → 2 と 8 → 9 では
+/// 見た目の変わり方が違う)。スポーンの飛行と同じ考え方。
 double diveScaleAt(double t) =>
-    lerpDouble(1, Motion.diveScale, Motion.dive.transform(t))!;
+    math.exp(math.log(Motion.diveScale) * Motion.dive.transform(t));
 
 /// 寄っている途中のぼかし(px)。
 double diveBlurAt(double t) => Motion.diveBlur * Motion.dive.transform(t);
+
+/// 寄っている途中、地図がどれだけ地面の色に溶けているか(0〜1)。後半で溶けきる。
+double diveGroundAt(double t) =>
+    smoothstep(Motion.diveGroundFrom, 1, Motion.dive.transform(t));
 
 /// Street View を開く。[origin](画面全体の座標)から円が開いて、風景が出る。
 ///
@@ -165,6 +234,7 @@ class _VeilPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final from = Motion.revealFrom * scale;
     if (reveal.value == 0) {
+      // 寄りきった地図([DiveOverlayPainter] の終わりの絵)と同じ。
       canvas
         ..drawRect(Offset.zero & size, Paint()..color = color)
         ..drawCircle(origin, from, Paint()..color = dot);
