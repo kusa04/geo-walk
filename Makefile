@@ -1,8 +1,12 @@
-.PHONY: check server-check app-check ios-config
+.PHONY: check api-check server-check app-check ios-config
 
 # push の前にまとめて確認する。CI(.github/workflows/ci.yml)も同じ内容を回す
-check: server-check app-check
+check: api-check server-check app-check
 	@$(MAKE) --no-print-directory ios-config
+
+# API の定義(TypeSpec)の整形と、定義が通ること
+api-check:
+	$(MAKE) -C api check
 
 # 整形・vet・lint・テスト
 server-check:

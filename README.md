@@ -76,7 +76,13 @@
 | `GET /region` | 現地の座標を受け取り、ISO 3166-1 / 3166-2 コードを返す |
 | `GET /healthz` | 死活確認 |
 
-入出力の細かい形は未定。PROGRESS.md の段 1 で OpenAPI として決める。
+入出力の形は [api/main.tsp](api/main.tsp) に [TypeSpec](https://typespec.io/) で書いてある(MVP の `/spawn`・`/legs`・`/region`。`/pois` は沿道の場所を作るときに足す)。例は `api/examples/` の JSON。OpenAPI が要るときは、`api` で `make openapi` を実行すると `api/dist/openapi.yaml` に書き出される(コミットはしない)。
+
+- **座標**: どこでも経度、緯度の順。1 点は `{"lon": ..., "lat": ...}`、折れ線は `[経度, 緯度]` の列(GeoJSON と同じ順)
+- **leg**: 宿場(名前、街、国コード、座標)、道のり(m)、始点から見た方角、経路の折れ線。折れ線は始点と宿場の座標にぴったりつながる
+- **これまでの道のあらまし**: スポーン地点と通った宿場の座標を、通った順に並べたもの
+- **エラー**: `{"error": "コード", "message": "説明"}`。4xx は送り直しても通らないもの、5xx はあとからやり直せるもの。候補が 1 件も出なかったときは 422 の `no_candidates`
+- **Dart のクライアント**: 生成しない。型は両側で手で書き、`api/examples/` の同じ JSON を両方のテストが読んで、ずれを見つける
 
 ## まだ決めていないこと
 
@@ -85,6 +91,7 @@
 - 島や海岸、経路が引けない国境で、道が続けられなくなったときの扱い
 - 道に終点を置くかどうか
 - 歩数を距離に直す方法(OS が出す歩行距離を使うか、歩数に歩幅を掛けるか)
+- 名所と街の名前を何語で返すか(いまの API は言語を受け取らない。モックは日本語)
 
 ## 技術スタック
 
@@ -115,6 +122,7 @@
 
 ```
 .
+├── api/              サーバーとアプリの間の入出力(TypeSpec と例の JSON)
 ├── app/              Flutter アプリ
 ├── server/           Go の API サーバー
 ├── docs/             設計を変えた経緯、画面のモック(docs/mock/)
@@ -126,7 +134,7 @@
 
 必要なもの:
 
-- Go、golangci-lint、Flutter(バージョンは `mise.toml` で決めている。[mise](https://mise.jdx.dev/) があれば `mise install` で揃う)
+- Go、golangci-lint、Flutter、Node.js(バージョンは `mise.toml` で決めている。[mise](https://mise.jdx.dev/) があれば `mise install` で揃う)
 - Xcode と CocoaPods(iOS ビルド用)
 
 ### サーバー
@@ -154,7 +162,7 @@ Xcode の画面から直接ビルドするときは、この環境変数は届�
 ### まとめて確認
 
 ```sh
-make check   # サーバーとアプリの確認をまとめて(CI と同じ)
+make check   # API の定義・サーバー・アプリの確認をまとめて(CI と同じ)
 ```
 
 ## ロードマップ

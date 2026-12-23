@@ -1,0 +1,16 @@
+{
+  "name": "spawnwalk-api",
+  "private": true,
+  "description": "spawnwalk の API の定義(TypeSpec)。OpenAPI を書き出すための道具だけを入れる",
+  "scripts": {
+    "check": "tsp format --check \"**/*.tsp\" && tsp compile . --no-emit --warn-as-error",
+    "format": "tsp format \"**/*.tsp\"",
+    "openapi": "tsp compile . --warn-as-error"
+  },
+  "devDependencies": {
+    "@typespec/compiler": "1.19.0",
+    "@typespec/http": "1.19.0",
+    "@typespec/openapi": "1.19.0",
+    "@typespec/openapi3": "1.19.0"
+  }
+}

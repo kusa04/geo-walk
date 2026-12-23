@@ -1,5 +1,5 @@
-# サーバー(Go)とアプリ(Flutter)の確認。手元の `make check` と同じ内容を回す。
-# ジョブ名(server / app)は、手元の create-pr skill がマージの判断に使う。変えたら
+# API の定義(TypeSpec)、サーバー(Go)、アプリ(Flutter)の確認。手元の `make check` と同じ内容を回す。
+# ジョブ名(api / server / app)は、手元の create-pr skill がマージの判断に使う。変えたら
 # 手元の .claude/skills/create-pr/SKILL.md も直す(.claude/ はリポジトリに入れていない)。
 name: CI
 
@@ -16,6 +16,22 @@ permissions:
   contents: read
 
 jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node
+
+      - name: 整形と定義の確認
+        run: make check
+
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 10
