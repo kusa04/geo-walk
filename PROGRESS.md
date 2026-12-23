@@ -43,7 +43,7 @@
 
 leg を作る中心の部品で、構成と費用を左右するので先に決める。
 
-- [x] 候補を比べる: 自前の routing engine(Valhalla、OSRM など)か、外部の経路 API か(2026-12-23: 自前の Valhalla に決めた。経路を保存してよい規約のものだけに絞ると、残りは Valhalla、openrouteservice、Geoapify だった。外部の 2 つは、呼んで比べるところまではせずに見送った。[docs/decisions.md](docs/decisions.md) の項目 15・16。見比べる道具は [spike/routing/](spike/routing/README.md))
+- [x] 候補を比べる: 自前の routing engine(Valhalla、OSRM など)か、外部の経路 API か(2026-12-23: 自前の Valhalla に決めた。経路を保存してよい規約のものだけに絞ると、残りは Valhalla、openrouteservice、Geoapify だった。外部の 2 つは、回数の上限やライセンス、規約のあいまいさを理由に外した(呼んで比べるところまではしていない)。[docs/decisions.md](docs/decisions.md) の項目 15・16。見比べる道具は [spike/routing/](spike/routing/README.md))
 - [x] Lambda で動かせるか(データの大きさ、起動時間)を確かめる(2026-12-23: 動かせる。実際の Lambda と S3 で確かめた)
   - [x] tiles を HTTP で読む構成(`tile_url`)で、経路 1 本が取りに行く量を手元で測る(2026-12-23: `spike/routing/scripts/tile-fetch-test.py`。tile を持たない状態からの 1 本目で 6〜9 枚・5〜38 MB。1 枚ずつ順に取るので、待ち時間は「枚数 × 1 枚の往復」と「合計の量 ÷ 回線の速さ」の足し算になる。2 本目からは 3〜48 ms。大きい tile は gzip で 36% に縮む。`loki.use_connectivity` を切らないと、どの経路も断られる)
   - [x] 実際の S3 と Lambda で測る(2026-12-23: 東京リージョン、arm64、`/tmp` 2 GB。`spike/routing/scripts/aws-up.sh` で作り、`lambda-aws-test.py` で測り、`aws-down.sh` で消した。16 組すべてに経路が引けた。Lambda の中の時間で、起動は 0.1〜0.5 秒(イメージを置いた直後の初回だけ 3.4 秒)。1 本目は、四国・エストニアで 0.5〜2.9 秒、東京の都心で 4.7〜8.5 秒。2 本目は、四国・エストニアで 6〜85 ms、都心で 0.3〜1.4 秒。メモリは都心で最大 1.3 GB。1 GB でも通るが、上限に張りついて遅くなる。3 GB にしても 1 割ほどしか速くならない)
