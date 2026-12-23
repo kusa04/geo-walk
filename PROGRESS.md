@@ -23,7 +23,8 @@
 - [x] サーバーの雛形のエンドポイントを新しい設計に合わせる(`POST /journey` を外し、`POST /spawn` と `POST /legs` を置く)
 - [x] HealthKit の capability を足し、署名チームを渡せるようにする(チーム ID はリポジトリに入れず、`.env` の `FLUTTER_XCODE_DEVELOPMENT_TEAM` で渡す)
 - [x] Street View の出し方を見直す(2026-12-23: 静止画 1 枚をやめ、Maps Embed API を WebView に埋め込む。`GET /streetview` を外す)
-- [ ] Google Cloud プロジェクトを作り、API キーを 2 本発行する(アプリ用は Maps Embed API だけ、サーバー用は Street View Static API だけに制限する。有料 SKU のクォータに上限を置く)
+- [x] Google Cloud プロジェクトを作り、API キーを 2 本発行する(アプリ用は Maps Embed API だけ、サーバー用は Street View Static API だけに制限する。キーは `.env` に置く)
+- [x] Street View Static API の 1 日のリクエスト数に上限を置く(metadata は無料だが、同じキーで有料の静止画も呼べる。誤って呼んでも請求が膨らまないようにする。あわせて、請求の予算アラートも置く)
 - [x] ライセンスを決める(付けない。リポジトリは CI を無料で回すために public のままにするが、ソースを使ってよいという許可は出さない)
 
 ## 1. API の形を決める
