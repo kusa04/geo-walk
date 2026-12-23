@@ -1,0 +1,9 @@
+# OpenAPI は書き出したものをコミットしない。要るときに `make openapi` で dist/ に出す
+emit:
+  - "@typespec/openapi3"
+options:
+  "@typespec/openapi3":
+    emitter-output-dir: "{project-root}/dist"
+    output-file: openapi.yaml
+    openapi-versions:
+      - 3.1.0

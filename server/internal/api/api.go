@@ -23,7 +23,19 @@ func handleHealthz(w http.ResponseWriter, _ *http.Request) {
 
 // notImplemented は未実装のエンドポイントが返す仮の応答。
 func notImplemented(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusNotImplemented, map[string]string{"error": "not implemented"})
+	writeError(w, http.StatusNotImplemented, "not_implemented", "not implemented")
+}
+
+// errorBody はエラーの応答の形。api/main.tsp の Failure と揃える。
+type errorBody struct {
+	// Error は、アプリが分岐に使うコード。
+	Error string `json:"error"`
+	// Message は、人が読むための説明。
+	Message string `json:"message"`
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, errorBody{Error: code, Message: message})
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
