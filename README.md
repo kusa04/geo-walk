@@ -122,6 +122,150 @@
 
 料金と条件は 2026-12 時点の各公式ページの記載による。Google の規約に従い、Street View の画像は保存せず、Google 以外の地図(MapLibre)と同じ画面には出さない。
 
+## 地図まわりの道具とデータ
+
+名前が多いので、何が何で、どこで使うかをまとめる。段は [PROGRESS.md](PROGRESS.md) の見出しの番号。
+
+### 全体の関係
+
+まず、データがどこから来て、どの道具になるか。矢印は「これを材料にして作る」の向き。
+
+```mermaid
+flowchart LR
+  OSM["OpenStreetMap<br>(地図のデータベース)"]
+  PLANET["planet<br>(全体を書き出したファイル)"]
+  TILES["Valhalla の tiles<br>(道のつながりだけ。S3 に置く)"]
+  VALHALLA["Valhalla<br>(経路探索)"]
+  NOMPUB["Nominatim の公開サーバー<br>(逆ジオコーディング)"]
+  NOMOWN["自前の Nominatim<br>(SQLite のファイル。Lambda に入れる)"]
+  OVERPASS["Overpass の公開サーバー<br>(条件で検索)"]
+  WIKIDATA["Wikidata<br>(街の ID と、言語ごとの呼び名)"]
+
+  OSM -->|書き出す| PLANET
+  PLANET -->|道だけ取り出す| TILES
+  TILES -->|読む| VALHALLA
+  OSM -->|運営者が取り込む| NOMPUB
+  OSM -->|運営者が取り込む| OVERPASS
+  PLANET -.->|"行政区域と街だけ取り込む(利用者が増えたら)"| NOMOWN
+  OSM -.-|"街に付いた ID でつながる"| WIKIDATA
+```
+
+- 実線は、いま使う道。点線の矢印は、利用者が増えたときの移行先
+- planet から自分で作るのは、Valhalla の tiles と、自前の Nominatim のデータの 2 つ。どちらも段 14 で、同じ機械で作る
+- 公開サーバーの Nominatim と Overpass は、運営者が OpenStreetMap を取り込んで動かしている。こちらは呼ぶだけ
+- Wikidata は OpenStreetMap とは別のデータベース。OpenStreetMap の街に Wikidata の ID が書かれているので、その ID で呼び名を引ける
+
+次に、アプリとサーバーが動いているときに、どこが何を呼ぶか。矢印は「問い合わせる」の向き。
+
+```mermaid
+flowchart LR
+  subgraph APP["アプリ"]
+    MAP["地図<br>(MapLibre)"]
+    WEBVIEW["Street View の画面<br>(WebView)"]
+  end
+
+  subgraph LAMBDA["サーバー(1 つの Lambda)"]
+    SPAWN["POST /spawn"]
+    LEGS["POST /legs"]
+    POIS["POST /pois"]
+    REGION["GET /region"]
+    VALHALLA["Valhalla"]
+    NE["Natural Earth<br>(同梱)"]
+  end
+
+  SVMETA["Street View の metadata<br>(Google)"]
+  NOMINATIM["Nominatim"]
+  WIKIDATA["Wikidata の API"]
+  OVERPASS["Overpass"]
+  S3["S3<br>(Valhalla の tiles)"]
+  EMBED["Maps Embed API<br>(Google)"]
+  TILESRV["地図タイルの配信元<br>(未定)"]
+
+  SPAWN -->|"1. 海の点を捨てる"| NE
+  SPAWN -->|"2. 画像があるか"| SVMETA
+  SPAWN -->|"3. どの街、どの国か"| NOMINATIM
+  SPAWN -->|"4. 日本語名と英語名"| WIKIDATA
+  LEGS -->|"近くの名所"| OVERPASS
+  LEGS -->|"経路と道のり"| VALHALLA
+  LEGS -->|"宿場の街と国"| NOMINATIM
+  LEGS -->|"日本語名と英語名"| WIKIDATA
+  POIS -->|"沿道の場所"| OVERPASS
+  REGION -->|"国と地域"| NE
+  VALHALLA -->|"要る tile だけ読む"| S3
+  MAP -->|"地図の絵"| TILESRV
+  WEBVIEW -->|"風景"| EMBED
+```
+
+- `/spawn` は、上から順に 4 つを呼ぶ。海の点は外部を呼ぶ前に捨てるので、Google に聞くのは陸の点だけ
+- `/legs` は、Overpass で名所の候補を集め、Valhalla で候補までの経路を引き、残った宿場の街の名前を Nominatim と Wikidata で埋める
+- `/region` は外部を呼ばない。同梱した Natural Earth だけで答える
+- Google を呼ぶのは 2 か所だけ。サーバーからは metadata(画像があるかの確認)、アプリからは Maps Embed API(風景の表示)。風景はサーバーを通らない
+- 地図(MapLibre)と Street View は、別の画面に出す。Google の規約が、Street View を Google 以外の地図と一緒に出すことを禁じているため
+
+### 元になるデータ
+
+| 名前 | 何か | ここでの使い道 |
+|---|---|---|
+| OpenStreetMap | 世界中の人が編集している地図のデータベース。道、建物、街、名前が入っている。ライセンスは ODbL | 下の道具のほとんどが、これを加工したもの |
+| planet | OpenStreetMap の全体を 1 つのファイルに書き出したもの(96.5 GB)。ただのファイルで、問い合わせには答えない | Valhalla の tiles と、自前の Nominatim のデータを作る材料(段 14) |
+| Natural Earth | 国、州・県、陸地の形を、粗い縮尺でまとめたデータ。パブリックドメインで、小さいのでサーバーに同梱できる | 海の点を捨てる判定(段 3)、`GET /region`(段 5)、歩いた国を塗る世界地図(段 11) |
+| Wikidata | Wikipedia の姉妹プロジェクトの、事物のデータベース。街ごとに ID があり、言語ごとの呼び名(ラベル)を持つ。CC0 | 街の日本語名と英語名を補う(段 3・4) |
+
+OpenStreetMap の街には Wikidata の ID が付いていることが多く(`town` で 79%)、この ID で 2 つのデータをつなぐ。
+
+### 使う道具
+
+| 名前 | 何をするものか | 元のデータ | どこで動かすか | 使う段 |
+|---|---|---|---|---|
+| Valhalla | 経路探索。始点と終点を渡すと、徒歩の経路の折れ線と道のりを返す | planet から作った tiles(道のつながりだけを取り出したもの) | 自前。Go のサーバーと同じ Lambda に入れ、tiles は非公開の S3 から読む | 4 |
+| Nominatim | 逆ジオコーディング。座標を渡すと、その点を含む街・自治体・国を返す | OpenStreetMap | はじめは公開サーバー(アプリ全体で 1 秒に 1 回まで)。利用者が増えたら自前に移す | 3・4 |
+| Wikidata の API | ID を渡すと、日本語と英語のラベルを返す | Wikidata | 公開の API | 3・4 |
+| Overpass API | OpenStreetMap を条件で検索する。「この点から 20〜30 km の帯にある名所」のような問い合わせに答える | OpenStreetMap | 公開サーバー(1 日約 10,000 リクエストが目安) | 4・12 |
+| Street View Static API の metadata | 座標を渡すと、近くに Street View の画像があるかと、その画像の座標を返す。画像は返さない | Google | Google の API(無料) | 3 |
+| Maps Embed API | Street View を、見回せる形でアプリの WebView に埋め込む | Google | Google の API(無料)。サーバーは通さない | 13 |
+| MapLibre | アプリの中で地図を描く部品。地図の絵のもと(地図タイル)は別に要り、配信元は未定(段 9) | 地図タイル | アプリの中 | 9 |
+
+Valhalla・Nominatim・Overpass は、どれも OpenStreetMap を、用途に合わせて作り直したもの。経路は Valhalla、「ここはどこか」は Nominatim、「近くに何があるか」は Overpass と、答えられる問いが違う。Valhalla の tiles には街の名前が入っていないので、tiles から街の名前は引けない。
+
+Nominatim を自前に移すときは、planet を行政区域と街だけ取り込み、SQLite のファイルに書き出して、Valhalla と同じ Lambda に入れる。2 か国では動いたが、全世界のファイルが Lambda の上限(10 GB)に入るかは、まだ測っていない(段 14)。
+
+### 採らなかったもの
+
+経路探索(経緯は [docs/decisions.md](docs/decisions.md) の項目 15・16)。経路は端末に何か月も保存するので、長期の保存を規約が認めないものは使えない。
+
+| 名前 | 採らなかった理由 |
+|---|---|
+| Google Routes API | 保存できるのは緯度と経度だけで、30 日まで。Google 以外の地図と一緒に使うことも禁じている |
+| Mapbox Directions API | 規約が、結果の保存を禁じている |
+| Stadia Maps | サーバー側の保存を禁じ、端末側も 7 日まで。無料プランは非商用のみ |
+| GraphHopper Directions API | 認めるのは端末側の一時的な保存だけ。無料プランは非商用のみ |
+| Amazon Location Service | 規約が保存を禁じている。例外は 30 日まで |
+| TomTom | 規約の本文を読めず、確かめられなかった |
+| openrouteservice | 保存はできるが、1 日 2,000 回までで有料のプランがない。足りなくなっても増やせない。結果のライセンス(CC BY-SA 4.0)を引き継ぐ必要もある |
+| Geoapify | 「保存できる」と書いているのは製品ページだけで、規約の本文にない。無料プランの商用利用も、ページによって書き方が食い違う |
+
+街の名前と国(2026-12-24 に調べた)。
+
+| 名前 | 何か | 採らなかった理由 |
+|---|---|---|
+| Overpass で、いちばん近い街の点を採る | OpenStreetMap の `place=city` などの点から、近いものを選ぶ | 境界を見ないので、国境の近くで隣の国の街を返す。ハパランダの 1 地点では、ハパランダまで 0.5 km、国境の向こうのトルニオまで 0.7 km だった |
+| Overpass の `is_in` | 点を含む行政区域を全部返す | どの階層が街にあたるかが国ごとに違い、その対応を自分で持つことになる。試した 5 回のうち 2 回は、サーバーが断った |
+| Overture Maps の divisions | 行政区域と街の形を配るデータ。元は OpenStreetMap | 自分で点の内外を判定することになり、国ごとの階層の違いも自分で持つ。自前の Nominatim が Lambda に入らなかったときの、代わりの案として残している |
+| GeoNames | 地名の辞典(人口 500 人以上の街など、約 23.8 万件) | 点だけで境界がない。日本語名があるのは 7.9% |
+| Natural Earth の都市データ | 主な都市 7,342 件。日本語名と英語名が全件にある | 都市が少なく、「いまいる街」ではなく「最寄りの大きな都市」しか答えられない |
+| Natural Earth の国の形から国コードを取る | — | 境界が粗く、国境の近くで、Nominatim が返す街と国が食い違う恐れがある。街と同じ応答から取ることにした(`GET /region` では使う) |
+| Google Geocoding API | Google の逆ジオコーディング | Google の規約が、Google 以外の地図(MapLibre)と一緒に使うことを禁じている |
+| Mapbox Geocoding API | Mapbox の逆ジオコーディング | 結果をずっと保存できる使い方(permanent)は 1,000 回 5 ドルで、無料枠がない。日本語名がどのくらい出るかと、Mapbox 以外の地図に出してよいかを確かめていない |
+| LocationIQ | Nominatim と同じ API を出している会社 | 無料プランでは、結果を保存できるのが 48 時間まで |
+| 常に動くサーバーに置く、自前の Nominatim | PostgreSQL の上で動く、ふつうの形 | 常に動くサーバーを持たない方針に合わない。SQLite に書き出す形が成り立たなかったときの、代わりの案として残している |
+| 機械翻訳、機械的なローマ字 | 日本語名や英語名がない街の名前を、機械で作る | 地名は翻訳ではなく音の写しになる。アラビア文字とタイ文字は、機械的なローマ字が英語名とほぼ合わなかった。読める名前がない欄は、上の区域(郡、州・県)の名前に上げることにした |
+
+Street View(経緯は docs/decisions.md の項目 4・14)。
+
+| 名前 | 採らなかった理由 |
+|---|---|
+| Street View Static API の画像 | 静止画 1 枚で、見回せない。画像 1 枚ごとに費用がかかる。metadata(無料)だけは、スポーンの検証に使う |
+
 ## ディレクトリ
 
 ```
