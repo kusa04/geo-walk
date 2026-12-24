@@ -1,0 +1,10 @@
+[
+  { "id": "nyc-coney", "category": "世界の街", "label": "タイムズスクエア → コニーアイランド", "note": "北米の密な街。橋で川を渡る。", "from": { "lon": -73.9855, "lat": 40.758 }, "to": { "lon": -73.9772, "lat": 40.5749 } },
+  { "id": "london-kingston", "category": "世界の街", "label": "トラファルガー広場 → キングストン", "note": "欧州の密な街。", "from": { "lon": -0.1281, "lat": 51.508 }, "to": { "lon": -0.3064, "lat": 51.4123 } },
+  { "id": "paris-versailles", "category": "世界の街", "label": "ノートルダム → ヴェルサイユ", "note": "欧州の密な街から郊外へ。", "from": { "lon": 2.3499, "lat": 48.853 }, "to": { "lon": 2.1204, "lat": 48.8049 } },
+  { "id": "saopaulo-santoandre", "category": "世界の街", "label": "サンパウロ セー広場 → サントアンドレ", "note": "南米。南半球で西経の tile。", "from": { "lon": -46.6339, "lat": -23.5505 }, "to": { "lon": -46.5322, "lat": -23.6639 } },
+  { "id": "nairobi-ngong", "category": "世界の街", "label": "ナイロビ中心部 → ンゴング", "note": "アフリカ。赤道のすぐ南。", "from": { "lon": 36.8219, "lat": -1.2921 }, "to": { "lon": 36.6565, "lat": -1.3619 } },
+  { "id": "sydney-parramatta", "category": "世界の街", "label": "オペラハウス → パラマタ", "note": "オセアニア。南半球で東経の tile。", "from": { "lon": 151.2153, "lat": -33.8568 }, "to": { "lon": 151.0011, "lat": -33.815 } },
+  { "id": "delhi-gurgaon", "category": "世界の街", "label": "コンノートプレイス → グルガオン", "note": "南アジアの密な街。", "from": { "lon": 77.2167, "lat": 28.6315 }, "to": { "lon": 77.0266, "lat": 28.4595 } },
+  { "id": "iceland-vik", "category": "道の少ない土地", "label": "ヴィーク → スコゥガル", "note": "アイスランドの南岸。道が 1 本しかない土地。", "from": { "lon": -19.0083, "lat": 63.4186 }, "to": { "lon": -19.5114, "lat": 63.5275 } }
+]

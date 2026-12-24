@@ -1,0 +1,15 @@
+{
+  "pbf_url": "https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf",
+  "pbf_bytes": 96463946993,
+  "image": "ghcr.io/valhalla/valhalla@sha256:c7a184aeb58597a24dd9443f4df14b93dc67dcddb1efb12cc16b5a1af555f357",
+  "valhalla_version": "3.9.3-478164b66",
+  "instance_type": "r7g.4xlarge",
+  "built_at": "2026-12-24T11:15:02Z",
+  "tiles_bytes": 104600674584,
+  "tile_files": 209923,
+  "largest_tile_bytes": 99614264,
+  "largest_tile": "2/000/799/929.gph",
+  "peak_mem_bytes": 32308817920,
+  "peak_disk_bytes": 547284516864,
+  "stage_seconds": {"download": 5769, "config": 2, "admins": 1436, "tiles": 24829, "upload": 486}
+}
