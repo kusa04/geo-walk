@@ -13,6 +13,7 @@ using OpenAPI;
  * - 座標は WGS84 の度。どこでも経度、緯度の順に書く。1 点は `{"lon": ..., "lat": ...}`、折れ線は `[経度, 緯度]` の列で表す(GeoJSON と同じ順)
  * - 距離は m の整数、方角は北を 0 として時計回りの度
  * - 名所と街の名前は、日本語と英語の両方を返す(`{"ja": ..., "en": ...}`)。どちらを出すかは、アプリが端末の言語で決める。API は言語を受け取らない
+ * - 街の名前(`town`)は、その点を含む街か、街の外なら自治体の名前。読める名前がない欄には、上の区域(郡、州・県)の名前が入る。欄ごとに上げるので、`ja` と `en` が別の区域を指すことがある
  * - 国は ISO 3166-1 alpha-2、地域は ISO 3166-2 のコードで返す。国の名前と国旗は、アプリがコードから出す
  * - あとからフィールドが増えることがあるので、知らないフィールドは無視する
  * - サーバーは状態を持たない。同じリクエストには同じ答えを返す(外部サービスのデータが変わった場合を除く)
@@ -83,9 +84,13 @@ model SpawnResponse {
   /** Street View の画像がある地点そのもの(候補点から最寄りの画像へ寄せたあと)。 */
   location: Point;
 
-  /** 街の名前。街の外なら null。 */
+  /**
+   * 地点を含む街の名前。街の外なら、自治体の名前。
+   * 読める名前がない欄には、上の区域(郡、州・県)の名前が入る。州・県まで上げてもなければ null。
+   */
   town: LocalizedName | null;
 
+  /** 地点を含む国。`town` と同じデータから求めるので、街と国は食い違わない。 */
   country_code: CountryCode;
 }
 
@@ -144,7 +149,7 @@ model Waypoint {
   /** 名所の名前。 */
   name: LocalizedName;
 
-  /** 名所がある街の名前。街の外なら null。 */
+  /** 名所がある街の名前。決まりは `SpawnResponse` の `town` と同じ。 */
   town: LocalizedName | null;
 
   country_code: CountryCode;
@@ -170,6 +175,9 @@ model Region {
 /**
  * 日本語と英語の名前。どちらも必ず入っているので、アプリは選んだ方をそのまま出せる。
  * その言葉の名前がデータにないときは、サーバーが別の言葉の名前で埋める。
+ *
+ * 名所の名前は、埋める先がなければ現地の言葉の名前のままになる(ラテン文字でない文字のこともある)。
+ * 街の名前(`town`)は、そうなる前に上の区域の名前へ上げるので、`en` は英語かラテン文字、`ja` は日本語か英語かラテン文字になる。
  */
 model LocalizedName {
   /** 日本語の名前。なければ英語の名前、それもなければ現地の言葉の名前が入る。 */
@@ -237,7 +245,7 @@ model Internal is Failure<500, "internal">;
 model NotImplemented is Failure<501, "not_implemented">;
 
 /**
- * 外部サービス(Street View metadata、Overpass、経路探索)が答えなかった。
+ * 外部サービス(Street View metadata、Nominatim、Wikidata、Overpass、経路探索)が答えなかった。
  * 同じリクエストで、あとからやり直せる。
  */
 model UpstreamUnavailable is Failure<503, "upstream_unavailable">;
