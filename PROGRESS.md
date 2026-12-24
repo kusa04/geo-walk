@@ -26,7 +26,7 @@
 - [x] Google Cloud プロジェクトを作り、API キーを 2 本発行する(アプリ用は Maps Embed API だけ、サーバー用は Street View Static API だけに制限する。キーは `.env` に置く)
 - [x] Street View Static API の 1 日のリクエスト数に上限を置く(metadata は無料だが、同じキーで有料の静止画も呼べる。誤って呼んでも請求が膨らまないようにする。あわせて、請求の予算アラートも置く)
 - [x] ライセンスを決める(付けない。リポジトリは CI を無料で回すために public のままにするが、ソースを使ってよいという許可は出さない)
-- [ ] AWS の CLI 用に IAM ユーザーを作り、root のアクセスキーを消す(2026-12-24 にやる。2026-12-23 の Lambda と S3 の計測は、root のアクセスキーで回した。root のキーは権限を絞れず、漏れたときの被害がいちばん大きい。IAM ユーザーか IAM Identity Center に替えてから、コンソールの「セキュリティ認証情報」で root のキーを削除する)
+- [x] AWS の CLI 用に IAM ユーザーを作り、root のアクセスキーを消す(2026-12-24: IAM ユーザーに替え、root のキーを削除した。ユーザーに付けたのは、EC2、S3、IAM、SSM、Lambda、ECR、CloudWatch の管理ポリシーと、請求の読み取り。ユーザーとその権限はコンソールで管理し、Terraform には入れない。段 14 で Terraform に書くのは、Lambda などに渡すロールの方)
 
 ## 1. API の形を決める
 
