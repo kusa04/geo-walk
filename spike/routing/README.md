@@ -46,12 +46,13 @@ make down    # Valhalla を止める
 
 | ファイル | 中身 |
 |---|---|
-| `pairs.json` | 始点と終点の組 |
+| `pairs.json`・`pairs-kanto.json`・`pairs-world.json` | 始点と終点の組(四国とエストニア、東京、世界の街) |
 | `candidates.json` | 規約で残した候補と外した候補、その出典 |
 | `main.go` | 組を流し、数値を出して、結果を書く |
 | `valhalla.go`・`ors.go`・`geoapify.go` | 候補ごとの adapter |
 | `cassette.go` | 外部 API の応答を録って再生する(go-vcr) |
 | `scripts/build-tiles.sh` | tiles を作り、時間と大きさを記録する |
+| `scripts/world-*.sh` | 全世界の tiles を EC2 で作り、S3 に置く |
 | `web/index.html` | 見比べるページ(MapLibre。背景の地図は OpenFreeMap) |
 | `results/` | `make run` と `make tiles` の出力 |
 | `data/` | extract と tiles(コミットしない) |
@@ -85,10 +86,29 @@ scripts/aws-down.sh                                            # 全部消す
 - まねられないもの: 実際の cold start(イメージの取得)、S3 との距離、CPU の割り当て。
 - tiles は、S3 の代わりに手元の HTTP サーバーから配る。
 
+## 全世界の tiles を作る
+
+決めたあとに足した。全世界の OpenStreetMap(planet、96.5 GB)から tiles を作り、非公開の S3 に置く。手元の機械では作れないので、EC2 を借りる。**EC2 を起動したときから課金される**(2026-12-24 の実績は、9 時間で EC2 とディスクが 12 ドル前後の見込み)。
+
+```sh
+scripts/world-up.sh                    # 既定の VPC、バケット、EC2 用のロール、EC2(r7g.4xlarge、800 GB)を作る
+scripts/world-run.sh https://download.geofabrik.de/asia/japan/shikoku-latest.osm.pbf test-shikoku keep   # 先に小さい地域で通しで試す
+scripts/world-run.sh https://planet.openstreetmap.org/pbf/planet-latest.osm.pbf world                   # 全世界。起動したらすぐ戻る
+scripts/world-status.sh world          # 途中経過(EC2 が 5 分おきに S3 へ書く)
+scripts/world-lambda-up.sh             # できた tiles を読む Lambda を作る(tiles を作ったのと同じ版の Valhalla)
+scripts/lambda-aws-test.py world pairs-world.json 2048   # 世界の街の 8 組。pairs.json と pairs-kanto.json も同じように流せる
+scripts/aws-down.sh                    # Lambda・ECR・Lambda 用のロールを消す
+scripts/world-down.sh                  # EC2 とディスク、EC2 用のロールを消す。バケット(tiles)は残る
+```
+
+- 変換は EC2 の中で動くので、手元を閉じても止まらない。EC2 に SSH の口は開けず、コマンドは SSM で送る。
+- 変換が終わると(失敗しても)、EC2 は自分で止まる。止まっている間も、ディスクの料金はかかる。`keep` を付けたときは止まらない。
+- 止め忘れに備えて、EC2 は起動から 48 時間で止まる。この仕掛けは、止めて起こし直したあとは働かない。
+- バケットは本番でも使うので、消すスクリプトは作っていない。
+- 結果は `results/world-tiles.json`(時間、大きさ、メモリとディスクの最大)と `results/lambda-aws-world*.json`(Lambda からの計測)。
+
 ## この spike で扱わないこと
 
-- 全世界の tiles を置いた状態での計測。AWS で測ったのは、3 つの地域と関東だけ。
-- 全世界の tiles を作る時間と大きさ。ここで測ったのは 3 つの地域だけ。
 - matrix や isochrone を使った、候補の絞り込み。段 4 で考える。
 
 ## データの出典

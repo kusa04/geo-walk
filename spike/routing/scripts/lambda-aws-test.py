@@ -8,7 +8,7 @@
 時間は 2 つ取る。「手元から」は aws lambda invoke の往復(手元の回線と CLI の起動を含む)、
 「Lambda の中」は Lambda が出す REPORT の Duration。
 
-使い方: scripts/lambda-aws-test.py [tiles の置き場所: base|kanto] [OD pair の JSON] [メモリ MB]
+使い方: scripts/lambda-aws-test.py [tiles の置き場所: base|kanto|world] [OD pair の JSON] [メモリ MB]
 """
 
 import base64
@@ -102,7 +102,10 @@ def main():
         print(f"{pair['id']:<18} {boot['init_ms'] or -1:>6.0f} {boot['wall_ms']:>9} {cold['duration_ms'] or -1:>9.0f} "
               f"{cold['wall_ms']:>10} {warm['duration_ms'] or -1:>9.0f} {warm['wall_ms']:>10} "
               f"{warm['max_memory_mb'] or cold['max_memory_mb'] or -1:>9.0f}{note}")
-    out = ROOT / "results" / f"lambda-aws-{PREFIX}-{MEMORY_MB}mb.json"
+    # 全世界の tiles(world)に別の地域の組を流したときは、組の名前も付ける(world-kanto など)
+    group = PAIRS.stem.removeprefix("pairs-") if PAIRS.stem != "pairs" else "base"
+    name = PREFIX if group == PREFIX else f"{PREFIX}-{group}"
+    out = ROOT / "results" / f"lambda-aws-{name}-{MEMORY_MB}mb.json"
     out.write_text(json.dumps({"tiles": PREFIX, "memory_mb": MEMORY_MB, "region": aws("configure", "get", "region").strip(),
                                "rows": rows}, ensure_ascii=False, indent=2) + "\n")
 
