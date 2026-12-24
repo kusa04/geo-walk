@@ -126,6 +126,82 @@
 
 名前が多いので、何が何で、どこで使うかをまとめる。段は [PROGRESS.md](PROGRESS.md) の見出しの番号。
 
+### 全体の関係
+
+まず、データがどこから来て、どの道具になるか。矢印は「これを材料にして作る」の向き。
+
+```mermaid
+flowchart LR
+  OSM["OpenStreetMap<br>(地図のデータベース)"]
+  PLANET["planet<br>(全体を書き出したファイル)"]
+  TILES["Valhalla の tiles<br>(道のつながりだけ。S3 に置く)"]
+  VALHALLA["Valhalla<br>(経路探索)"]
+  NOMPUB["Nominatim の公開サーバー<br>(逆ジオコーディング)"]
+  NOMOWN["自前の Nominatim<br>(SQLite のファイル。Lambda に入れる)"]
+  OVERPASS["Overpass の公開サーバー<br>(条件で検索)"]
+  WIKIDATA["Wikidata<br>(街の ID と、言語ごとの呼び名)"]
+
+  OSM -->|書き出す| PLANET
+  PLANET -->|道だけ取り出す| TILES
+  TILES -->|読む| VALHALLA
+  OSM -->|運営者が取り込む| NOMPUB
+  OSM -->|運営者が取り込む| OVERPASS
+  PLANET -.->|"行政区域と街だけ取り込む(利用者が増えたら)"| NOMOWN
+  OSM -.-|"街に付いた ID でつながる"| WIKIDATA
+```
+
+- 実線は、いま使う道。点線の矢印は、利用者が増えたときの移行先
+- planet から自分で作るのは、Valhalla の tiles と、自前の Nominatim のデータの 2 つ。どちらも段 14 で、同じ機械で作る
+- 公開サーバーの Nominatim と Overpass は、運営者が OpenStreetMap を取り込んで動かしている。こちらは呼ぶだけ
+- Wikidata は OpenStreetMap とは別のデータベース。OpenStreetMap の街に Wikidata の ID が書かれているので、その ID で呼び名を引ける
+
+次に、アプリとサーバーが動いているときに、どこが何を呼ぶか。矢印は「問い合わせる」の向き。
+
+```mermaid
+flowchart LR
+  subgraph APP["アプリ"]
+    MAP["地図<br>(MapLibre)"]
+    WEBVIEW["Street View の画面<br>(WebView)"]
+  end
+
+  subgraph LAMBDA["サーバー(1 つの Lambda)"]
+    SPAWN["POST /spawn"]
+    LEGS["POST /legs"]
+    POIS["POST /pois"]
+    REGION["GET /region"]
+    VALHALLA["Valhalla"]
+    NE["Natural Earth<br>(同梱)"]
+  end
+
+  SVMETA["Street View の metadata<br>(Google)"]
+  NOMINATIM["Nominatim"]
+  WIKIDATA["Wikidata の API"]
+  OVERPASS["Overpass"]
+  S3["S3<br>(Valhalla の tiles)"]
+  EMBED["Maps Embed API<br>(Google)"]
+  TILESRV["地図タイルの配信元<br>(未定)"]
+
+  SPAWN -->|"1. 海の点を捨てる"| NE
+  SPAWN -->|"2. 画像があるか"| SVMETA
+  SPAWN -->|"3. どの街、どの国か"| NOMINATIM
+  SPAWN -->|"4. 日本語名と英語名"| WIKIDATA
+  LEGS -->|"近くの名所"| OVERPASS
+  LEGS -->|"経路と道のり"| VALHALLA
+  LEGS -->|"宿場の街と国"| NOMINATIM
+  LEGS -->|"日本語名と英語名"| WIKIDATA
+  POIS -->|"沿道の場所"| OVERPASS
+  REGION -->|"国と地域"| NE
+  VALHALLA -->|"要る tile だけ読む"| S3
+  MAP -->|"地図の絵"| TILESRV
+  WEBVIEW -->|"風景"| EMBED
+```
+
+- `/spawn` は、上から順に 4 つを呼ぶ。海の点は外部を呼ぶ前に捨てるので、Google に聞くのは陸の点だけ
+- `/legs` は、Overpass で名所の候補を集め、Valhalla で候補までの経路を引き、残った宿場の街の名前を Nominatim と Wikidata で埋める
+- `/region` は外部を呼ばない。同梱した Natural Earth だけで答える
+- Google を呼ぶのは 2 か所だけ。サーバーからは metadata(画像があるかの確認)、アプリからは Maps Embed API(風景の表示)。風景はサーバーを通らない
+- 地図(MapLibre)と Street View は、別の画面に出す。Google の規約が、Street View を Google 以外の地図と一緒に出すことを禁じているため
+
 ### 元になるデータ
 
 | 名前 | 何か | ここでの使い道 |
