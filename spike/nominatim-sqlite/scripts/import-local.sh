@@ -1,5 +1,5 @@
 #!/bin/bash
-# 2 回目: --no-updates を付けずに取り込み、行政区域だけ索引を作り直してから freeze し、書き出す。
+# 取り込み用のコンテナの中で動く(2 か国の試し)。--no-updates を付けずに取り込み、行政区域だけ索引を作り直してから freeze し、書き出す。
 # 取り込み直後は、行政区域の address に街の点(place=city など)が入らない(索引を作る順が行政区域 → ほか、のため)。
 set -euo pipefail
 M=/out/measure2.txt

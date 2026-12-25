@@ -37,7 +37,8 @@ sudo -u postgres createuser www-data 2>/dev/null || true
 mkdir -p /proj && chown nominatim /proj /out /aux
 cd /proj
 export NOMINATIM_IMPORT_STYLE=admin
-# ノードの座標を、PostgreSQL の表ではなく 1 つのファイルに置く(planet で 100 GB 前後)。途中のディスクが減る。
+# ノードの座標を、PostgreSQL の表ではなく 1 つのファイルに置くための指定。
+# 2026-12-25 に全世界で通したときは、このファイルは作られなかった(理由は調べていない。ディスクは最大 630 GB で足りた)。
 export NOMINATIM_FLATNODE_FILE=/aux/flatnode.file
 N() { sudo -u nominatim -E env PATH="$PATH" "$@"; }
 psql() { sudo -u nominatim psql -d nominatim -At "$@"; }
