@@ -1,0 +1,27 @@
+{
+  "pbf": "planet-261214.osm.pbf",
+  "pbf_bytes": 96463946993,
+  "nominatim_version": "5.3.3",
+  "import_style": "admin",
+  "instance_type": "r7g.4xlarge",
+  "built_at": "2026-12-25T01:21:09Z",
+  "sqlite_bytes": 15122845696,
+  "sqlite_r18_bytes": 7993315328,
+  "sqlite_r18_placex_rows": 2431925,
+  "pg_bytes_before_freeze": "359 GB",
+  "pg_bytes_after_freeze": 24941555712,
+  "peak_mem_bytes": 15870017536,
+  "peak_disk_bytes": 630074814464,
+  "stage_seconds": {"clean": 9, "image": 133, "import_and_index": 41720, "reindex_boundaries": 1496, "convert": 4519, "prune": 492, "check": 64, "upload": 22},
+  "check_full": {"queries": 1027, "first_s": 0.0045, "median_s": 0.0276, "p95_s": 0.0605, "max_s": 0.3027},
+  "check_r18": {"queries": 1027, "first_s": 0.0042, "median_s": 0.0235, "p95_s": 0.0564, "max_s": 0.2993},
+  "check_answered": 306,
+  "check_same_after_prune": "1026 / 1027",
+  "public_server_check": {"points": 167, "same_place_before_patch": 145, "same_place_after_patch": 165, "same_country_code_after_patch": 167},
+  "notes": [
+    "sqlite_r18 は、rank_address と rank_search の両方が 18 を超える行を消した版(prune.sh)。最初は rank_address だけで消して 7,481,335,808 バイトになり、1,027 地点のうち 15 地点で答えが変わったので、決まりを直して作り直した。",
+    "peak_mem と peak_disk は、起動から最初の約 5 分ぶんが抜けている(途中経過を書く仕掛けが落ち、world-report.sh で起こし直した)。",
+    "public_server_check の after_patch は、runtime/patch-reverse-distance.py をかけた検索での結果。",
+    "pg_bytes_after_freeze は du の値。PostgreSQL の pg_database_size は 22 GB。"
+  ]
+}
