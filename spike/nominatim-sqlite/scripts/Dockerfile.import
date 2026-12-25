@@ -1,0 +1,14 @@
+# 取り込みと SQLite への書き出しに使うイメージ(PostgreSQL + Nominatim)。検証用。
+FROM ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      postgresql-16 postgresql-16-postgis-3 postgresql-16-postgis-3-scripts \
+      osm2pgsql osmium-tool \
+      python3 python3-pip python3-venv python3-dev build-essential pkg-config libicu-dev \
+      sqlite3 libsqlite3-mod-spatialite ca-certificates curl sudo time \
+    && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir \
+      nominatim-db==5.3.3 nominatim-api==5.3.3 aiosqlite falcon uvicorn
+ENV PATH=/opt/venv/bin:$PATH
+RUN useradd -m nominatim
+WORKDIR /work
