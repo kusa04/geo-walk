@@ -16,8 +16,14 @@ scripts/world-report.sh       # 途中経過を S3 に書く仕掛けだけを�
 scripts/world-status.sh       # 途中経過を見る
 runtime/Dockerfile            # SQLite だけで答えるコンテナ(Lambda Web Adapter つき)
 runtime/patch-reverse-distance.py  # SQLite 版の距離の判定を、PostgreSQL 版と同じ値にする
-public-answers/               # 公開サーバーの答え(スウェーデンとフィンランドの 12 地点)
+runtime/Dockerfile.lambda     # SQLite のファイルを入れた、実際の Lambda に載せる形のイメージ
+scripts/lambda-up.sh          # ECR、ロール、Lambda の関数を作る(呼べる口は作らない)
+scripts/lambda-aws-test.py    # 実際の Lambda で、起動と検索を測り、公開サーバーの答えと比べる
+scripts/lambda-down.sh        # lambda-up.sh が作ったものを全部消す
+public-answers/               # 公開サーバーの答え(スウェーデンとフィンランドの 12 地点、全世界の 167 地点)
 results/world.json            # 全世界でやった結果(2026-12-25)
+results/lambda-aws-world-2048mb-first.json  # 実際の Lambda での結果。イメージを置いた直後
+results/lambda-aws-world-2048mb.json        # 同じ。2 回目(同じ地点をもう一度引く計測つき)
 ```
 
 ## 全世界でやるとき
@@ -34,5 +40,5 @@ scripts/world-status.sh nominatim-world                  # 途中経過
 ## 動かして確かめたこと、確かめていないこと
 
 - `world-*.sh` は、全世界で 1 回通した。そのあと `world-build.sh` の途中経過の誤りと、`prune.sh` の消す決まりを直した。直した `prune.sh` は EC2 で動かしたが、直した `world-build.sh` は通していない。
-- `runtime/patch-reverse-distance.py` は、取り込み用のイメージの中でかけて、167 地点を公開サーバーと比べた。`runtime/Dockerfile` に入れた形では、イメージが作れて書き換えが入ることまでを手元で確かめた(その形で地点を引いてはいない)。
-- 8.0 GB のファイルを入れたイメージの、実際の Lambda での起動時間とメモリは測っていない。
+- `runtime/patch-reverse-distance.py` は、取り込み用のイメージの中でかけて、167 地点を公開サーバーと比べた。`runtime/Dockerfile` に入れた形でも、実際の Lambda で同じ 167 地点を引いて確かめた。
+- 8.0 GB のファイルを入れたイメージを実際の Lambda に載せて測った(`scripts/lambda-up.sh data/nominatim-r18.sqlite` → `scripts/lambda-aws-test.py` → `scripts/lambda-down.sh`)。SQLite は S3 から `data/` に取っておく。

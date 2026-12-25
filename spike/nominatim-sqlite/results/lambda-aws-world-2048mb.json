@@ -1,0 +1,160 @@
+{
+  "memory_mb": 2048,
+  "region": "ap-northeast-1",
+  "cold": [
+    {
+      "point": [
+        35.68,
+        139.76
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 1665,
+        "duration_ms": 4.42,
+        "init_ms": 1036.61,
+        "max_memory_mb": 126.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 4405,
+        "duration_ms": 3763.39,
+        "init_ms": null,
+        "max_memory_mb": 134.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 393,
+        "duration_ms": 14.38,
+        "init_ms": null,
+        "max_memory_mb": 134.0
+      },
+      "first_status": 200,
+      "name": "Chiyoda"
+    },
+    {
+      "point": [
+        40.713,
+        -74.006
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 2600,
+        "duration_ms": 6.21,
+        "init_ms": 1725.39,
+        "max_memory_mb": 126.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 6860,
+        "duration_ms": 6467.17,
+        "init_ms": null,
+        "max_memory_mb": 133.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 363,
+        "duration_ms": 17.77,
+        "init_ms": null,
+        "max_memory_mb": 135.0
+      },
+      "first_status": 200,
+      "name": "Manhattan"
+    },
+    {
+      "point": [
+        -23.55,
+        -46.63
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 1861,
+        "duration_ms": 6.28,
+        "init_ms": 1146.42,
+        "max_memory_mb": 126.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 736,
+        "duration_ms": 241.79,
+        "init_ms": null,
+        "max_memory_mb": 142.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 390,
+        "duration_ms": 46.16,
+        "init_ms": null,
+        "max_memory_mb": 145.0
+      },
+      "first_status": 200,
+      "name": "Sé"
+    }
+  ],
+  "warm": {
+    "points": 167,
+    "same_place": 165,
+    "same_name_ja_en_wikidata": 165,
+    "same_country_code": 167,
+    "median_ms": 78.55,
+    "p95_ms": 264.72,
+    "max_ms": 801.57,
+    "max_memory_mb": 512.0,
+    "again_median_ms": 39.6,
+    "again_p95_ms": 134.81,
+    "again_max_ms": 466.19,
+    "different": [
+      {
+        "point": "rural_th",
+        "lambda": [
+          "relation",
+          18934372,
+          "county",
+          "Mancha Khiri District",
+          null,
+          "Mancha Khiri District",
+          null,
+          "th"
+        ],
+        "public": [
+          "node",
+          9230621489,
+          "municipality",
+          "Na Kha",
+          null,
+          "Na Kha",
+          null,
+          "th"
+        ],
+        "status": 200,
+        "duration_ms": 293.32,
+        "body": ""
+      },
+      {
+        "point": "random231",
+        "lambda": [
+          null,
+          null,
+          "country",
+          "India",
+          "インド",
+          "India",
+          null,
+          "in"
+        ],
+        "public": [
+          "relation",
+          304716,
+          "country",
+          "India",
+          "インド",
+          "India",
+          "Q668",
+          "in"
+        ],
+        "status": 200,
+        "duration_ms": 164.81,
+        "body": ""
+      }
+    ]
+  }
+}

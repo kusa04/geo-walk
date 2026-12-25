@@ -1,0 +1,7 @@
+# SQLite のファイルを入れた、実際の Lambda に載せる形のイメージ。先に runtime/Dockerfile を nomsqlite-runtime として作っておく。
+#   docker build -f runtime/Dockerfile.lambda --build-arg DB=data/nominatim-r18.sqlite .
+FROM nomsqlite-runtime
+ARG DB
+# COPY に --chmod を付けると、作られる /data にも同じ権限が付いて中に入れなくなる。ディレクトリを先に作る。
+RUN mkdir -p /data && chmod 755 /data
+COPY --chmod=444 ${DB} /data/nominatim.sqlite

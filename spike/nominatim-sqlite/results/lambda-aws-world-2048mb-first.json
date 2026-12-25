@@ -1,0 +1,232 @@
+{
+  "memory_mb": 2048,
+  "region": "ap-northeast-1",
+  "cold": [
+    {
+      "point": [
+        35.68,
+        139.76
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 17872,
+        "duration_ms": 6704.58,
+        "init_ms": 9999.25,
+        "max_memory_mb": 125.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 6677,
+        "duration_ms": 5737.18,
+        "init_ms": null,
+        "max_memory_mb": 134.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 424,
+        "duration_ms": 13.82,
+        "init_ms": null,
+        "max_memory_mb": 134.0
+      },
+      "first_status": 200,
+      "name": "Chiyoda"
+    },
+    {
+      "point": [
+        40.713,
+        -74.006
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 1984,
+        "duration_ms": 4.88,
+        "init_ms": 1364.16,
+        "max_memory_mb": 126.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 6222,
+        "duration_ms": 5755.09,
+        "init_ms": null,
+        "max_memory_mb": 133.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 384,
+        "duration_ms": 17.41,
+        "init_ms": null,
+        "max_memory_mb": 135.0
+      },
+      "first_status": 200,
+      "name": "Manhattan"
+    },
+    {
+      "point": [
+        -23.55,
+        -46.63
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 1614,
+        "duration_ms": 5.29,
+        "init_ms": 938.15,
+        "max_memory_mb": 126.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 3951,
+        "duration_ms": 3538.21,
+        "init_ms": null,
+        "max_memory_mb": 142.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 399,
+        "duration_ms": 49.13,
+        "init_ms": null,
+        "max_memory_mb": 145.0
+      },
+      "first_status": 200,
+      "name": "Sé"
+    },
+    {
+      "point": [
+        -1.29,
+        36.82
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 1815,
+        "duration_ms": 4.12,
+        "init_ms": 1063.16,
+        "max_memory_mb": 126.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 6080,
+        "duration_ms": 5667.87,
+        "init_ms": null,
+        "max_memory_mb": 131.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 360,
+        "duration_ms": 11.45,
+        "init_ms": null,
+        "max_memory_mb": 134.0
+      },
+      "first_status": 200,
+      "name": "Starehe location"
+    },
+    {
+      "point": [
+        59.33,
+        18.07
+      ],
+      "boot": {
+        "status": 200,
+        "wall_ms": 1859,
+        "duration_ms": 5.35,
+        "init_ms": 1229.87,
+        "max_memory_mb": 125.0
+      },
+      "first": {
+        "status": 200,
+        "wall_ms": 3572,
+        "duration_ms": 3183.68,
+        "init_ms": null,
+        "max_memory_mb": 147.0
+      },
+      "second": {
+        "status": 200,
+        "wall_ms": 399,
+        "duration_ms": 35.36,
+        "init_ms": null,
+        "max_memory_mb": 148.0
+      },
+      "first_status": 200,
+      "name": "Norra innerstadens stadsdelsområde"
+    }
+  ],
+  "warm": {
+    "points": 167,
+    "same_place": 164,
+    "same_name_ja_en_wikidata": 164,
+    "same_country_code": 166,
+    "median_ms": 880.59,
+    "p95_ms": 4493.57,
+    "max_ms": 21597.21,
+    "max_memory_mb": 520.0,
+    "different": [
+      {
+        "point": "rural_th",
+        "lambda": [
+          "relation",
+          18934372,
+          "county",
+          "Mancha Khiri District",
+          null,
+          "Mancha Khiri District",
+          null,
+          "th"
+        ],
+        "public": [
+          "node",
+          9230621489,
+          "municipality",
+          "Na Kha",
+          null,
+          "Na Kha",
+          null,
+          "th"
+        ]
+      },
+      {
+        "point": "random709",
+        "lambda": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "public": [
+          "relation",
+          447325,
+          "country",
+          "Madagascar",
+          "マダガスカル",
+          "Madagascar",
+          "Q1019",
+          "mg"
+        ]
+      },
+      {
+        "point": "random231",
+        "lambda": [
+          null,
+          null,
+          "country",
+          "India",
+          "インド",
+          "India",
+          null,
+          "in"
+        ],
+        "public": [
+          "relation",
+          304716,
+          "country",
+          "India",
+          "インド",
+          "India",
+          "Q668",
+          "in"
+        ]
+      }
+    ]
+  }
+}
