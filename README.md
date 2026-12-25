@@ -36,7 +36,7 @@
 | 機能 | 方法 |
 |---|---|
 | スポーン地点の選定 | 球面一様サンプリングで候補点を引き、Street View metadata で屋外カバレッジを検証する |
-| 街の名前と国 | 逆ジオコーディング(Nominatim)で、点を含む街か自治体と、国を求める。日本語名と英語名が足りなければ、Wikidata のラベルで補う |
+| 街の名前と国 | 逆ジオコーディング(自前の Nominatim)で、点を含む街か自治体と、国を求める。日本語名と英語名が足りなければ、Wikidata のラベルで補う |
 | 次の宿場の候補 | 始点から一定の道のりの帯にある名所(OpenStreetMap の POI)を取り、これまでの道へ戻る方角のものを外し、方角の違う 2〜3 件を残す |
 | 経路 | routing engine が返す、徒歩の最短の道のり。leg ごとに 1 本の折れ線として持つ |
 | 移動距離 | 端末の歩数計から読んだ歩数を、距離に直す |
@@ -114,7 +114,7 @@
 |---|---|---|
 | スポーン検証 | Google Street View Static API の metadata | 無料(API キーの取得には課金を有効にした Cloud プロジェクトが必要) |
 | Street View の表示 | Google Maps Embed API(Street View モード) | 無料・無制限(API キーと、課金を有効にした Cloud プロジェクトが必要) |
-| 街の名前と国 | Nominatim の公開サーバー(逆ジオコーディング) | 無料(アプリ全体で 1 秒に 1 回まで。結果は自分の側で保存する) |
+| 街の名前と国 | なし(自前の Nominatim。データは OpenStreetMap) | Lambda と、データの保存にかかるぶんだけ |
 | 日本語名と英語名の補い | Wikidata の API | 無料 |
 | 宿場の候補と沿道の場所 | Overpass API の公開インスタンス | 無料(1 日約 10,000 リクエスト・1 GB が目安) |
 | 経路 | なし(自前の Valhalla。データは OpenStreetMap) | Lambda と、tiles の保存にかかるぶんだけ |
@@ -136,23 +136,20 @@ flowchart LR
   PLANET["planet<br>(全体を書き出したファイル)"]
   TILES["Valhalla の tiles<br>(道のつながりだけ。S3 に置く)"]
   VALHALLA["Valhalla<br>(経路探索)"]
-  NOMPUB["Nominatim の公開サーバー<br>(逆ジオコーディング)"]
-  NOMOWN["自前の Nominatim<br>(SQLite のファイル。Lambda に入れる)"]
+  NOMOWN["自前の Nominatim<br>(逆ジオコーディング。SQLite のファイルを Lambda に入れる)"]
   OVERPASS["Overpass の公開サーバー<br>(条件で検索)"]
   WIKIDATA["Wikidata<br>(街の ID と、言語ごとの呼び名)"]
 
   OSM -->|書き出す| PLANET
   PLANET -->|道だけ取り出す| TILES
   TILES -->|読む| VALHALLA
-  OSM -->|運営者が取り込む| NOMPUB
   OSM -->|運営者が取り込む| OVERPASS
-  PLANET -.->|"行政区域と街だけ取り込む(利用者が増えたら)"| NOMOWN
+  PLANET -->|行政区域と街だけ取り込む| NOMOWN
   OSM -.-|"街に付いた ID でつながる"| WIKIDATA
 ```
 
-- 実線は、いま使う道。点線の矢印は、利用者が増えたときの移行先
 - planet から自分で作るのは、Valhalla の tiles と、自前の Nominatim のデータの 2 つ。どちらも段 14 で、同じ機械で作る
-- 公開サーバーの Nominatim と Overpass は、運営者が OpenStreetMap を取り込んで動かしている。こちらは呼ぶだけ
+- 公開サーバーの Overpass は、運営者が OpenStreetMap を取り込んで動かしている。こちらは呼ぶだけ
 - Wikidata は OpenStreetMap とは別のデータベース。OpenStreetMap の街に Wikidata の ID が書かれているので、その ID で呼び名を引ける
 
 次に、アプリとサーバーが動いているときに、どこが何を呼ぶか。矢印は「問い合わせる」の向き。
@@ -170,11 +167,11 @@ flowchart LR
     POIS["POST /pois"]
     REGION["GET /region"]
     VALHALLA["Valhalla"]
+    NOMINATIM["Nominatim<br>(SQLite のファイルを同梱)"]
     NE["Natural Earth<br>(同梱)"]
   end
 
   SVMETA["Street View の metadata<br>(Google)"]
-  NOMINATIM["Nominatim"]
   WIKIDATA["Wikidata の API"]
   OVERPASS["Overpass"]
   S3["S3<br>(Valhalla の tiles)"]
@@ -196,7 +193,7 @@ flowchart LR
   WEBVIEW -->|"風景"| EMBED
 ```
 
-- `/spawn` は、上から順に 4 つを呼ぶ。海の点は外部を呼ぶ前に捨てるので、Google に聞くのは陸の点だけ
+- `/spawn` は、上から順に 4 つを呼ぶ。海の点は外部を呼ぶ前に捨てるので、Google に聞くのは陸の点だけ。街と国は Lambda の中の Nominatim が答え、外に聞くのは Google と Wikidata だけ
 - `/legs` は、Overpass で名所の候補を集め、Valhalla で候補までの経路を引き、残った宿場の街の名前を Nominatim と Wikidata で埋める
 - `/region` は外部を呼ばない。同梱した Natural Earth だけで答える
 - Google を呼ぶのは 2 か所だけ。サーバーからは metadata(画像があるかの確認)、アプリからは Maps Embed API(風景の表示)。風景はサーバーを通らない
@@ -218,7 +215,7 @@ OpenStreetMap の街には Wikidata の ID が付いていることが多く(`to
 | 名前 | 何をするものか | 元のデータ | どこで動かすか | 使う段 |
 |---|---|---|---|---|
 | Valhalla | 経路探索。始点と終点を渡すと、徒歩の経路の折れ線と道のりを返す | planet から作った tiles(道のつながりだけを取り出したもの) | 自前。Go のサーバーと同じ Lambda に入れ、tiles は非公開の S3 から読む | 4 |
-| Nominatim | 逆ジオコーディング。座標を渡すと、その点を含む街・自治体・国を返す | OpenStreetMap | はじめは公開サーバー(アプリ全体で 1 秒に 1 回まで)。利用者が増えたら自前に移す | 3・4 |
+| Nominatim | 逆ジオコーディング。座標を渡すと、その点を含む街・自治体・国を返す | planet から作った SQLite のファイル(行政区域と街だけ。8.0 GB) | 自前。Go のサーバーと同じ Lambda に入れる | 3・4 |
 | Wikidata の API | ID を渡すと、日本語と英語のラベルを返す | Wikidata | 公開の API | 3・4 |
 | Overpass API | OpenStreetMap を条件で検索する。「この点から 20〜30 km の帯にある名所」のような問い合わせに答える | OpenStreetMap | 公開サーバー(1 日約 10,000 リクエストが目安) | 4・12 |
 | Street View Static API の metadata | 座標を渡すと、近くに Street View の画像があるかと、その画像の座標を返す。画像は返さない | Google | Google の API(無料) | 3 |
@@ -227,7 +224,7 @@ OpenStreetMap の街には Wikidata の ID が付いていることが多く(`to
 
 Valhalla・Nominatim・Overpass は、どれも OpenStreetMap を、用途に合わせて作り直したもの。経路は Valhalla、「ここはどこか」は Nominatim、「近くに何があるか」は Overpass と、答えられる問いが違う。Valhalla の tiles には街の名前が入っていないので、tiles から街の名前は引けない。
 
-Nominatim を自前に移すときは、planet を行政区域と街だけ取り込み、SQLite のファイルに書き出して、Valhalla と同じ Lambda に入れる。2 か国では動いたが、全世界のファイルが Lambda の上限(10 GB)に入るかは、まだ測っていない(段 14)。
+自前の Nominatim は、planet を行政区域と街だけ取り込み、SQLite のファイルに書き出して、Valhalla と同じ Lambda に入れる。全世界のファイルは 8.0 GB で、Lambda のイメージの上限(10 GB)に入る。実際の Lambda では、起動が 0.9〜1.7 秒、まだ読まれていない地域を初めて引くと数秒かかった(段 14)。スポーン地点は乱数で決まり、どの呼び出しも初めての地域を引くと考えるので、この待ち時間は、アプリの起動の演出とローディングで受け止める(経緯は [docs/decisions.md](docs/decisions.md) の項目 17)。
 
 ### 採らなかったもの
 
@@ -248,9 +245,10 @@ Nominatim を自前に移すときは、planet を行政区域と街だけ取り
 
 | 名前 | 何か | 採らなかった理由 |
 |---|---|---|
+| Nominatim の公開サーバー | 運営者が動かしている Nominatim。無料 | アプリ全体で 1 秒に 1 回までで、利用者が増えると待ちが積み上がる。結果を自分の側で保存する決まりもある。自前の Nominatim が Lambda に入ると分かったので、はじめから自前にした(2026-12-25) |
 | Overpass で、いちばん近い街の点を採る | OpenStreetMap の `place=city` などの点から、近いものを選ぶ | 境界を見ないので、国境の近くで隣の国の街を返す。ハパランダの 1 地点では、ハパランダまで 0.5 km、国境の向こうのトルニオまで 0.7 km だった |
 | Overpass の `is_in` | 点を含む行政区域を全部返す | どの階層が街にあたるかが国ごとに違い、その対応を自分で持つことになる。試した 5 回のうち 2 回は、サーバーが断った |
-| Overture Maps の divisions | 行政区域と街の形を配るデータ。元は OpenStreetMap | 自分で点の内外を判定することになり、国ごとの階層の違いも自分で持つ。自前の Nominatim が Lambda に入らなかったときの、代わりの案として残している |
+| Overture Maps の divisions | 行政区域と街の形を配るデータ。元は OpenStreetMap | 自分で点の内外を判定することになり、国ごとの階層の違いも自分で持つ。自前の Nominatim が Lambda で成り立たなくなったときの、代わりの案として残している |
 | GeoNames | 地名の辞典(人口 500 人以上の街など、約 23.8 万件) | 点だけで境界がない。日本語名があるのは 7.9% |
 | Natural Earth の都市データ | 主な都市 7,342 件。日本語名と英語名が全件にある | 都市が少なく、「いまいる街」ではなく「最寄りの大きな都市」しか答えられない |
 | Natural Earth の国の形から国コードを取る | — | 境界が粗く、国境の近くで、Nominatim が返す街と国が食い違う恐れがある。街と同じ応答から取ることにした(`GET /region` では使う) |
